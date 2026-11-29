@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-11-28">
+<meta name="carnet-clair-version" content="2026-11-29">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -123,14 +123,16 @@ const cleanCur = c => String(c == null ? "" : c).replace(/[^A-Za-z\u00C0-\u024F\
 /* ---------- Abonnement ---------- */
 function subInfo() {
   if (!sub) return { ok: true, text: "", cls: "ok" };
-  const t = Date.parse(sub.trial_ends), p = sub.paid_until ? Date.parse(sub.paid_until) : 0;
-  const end = Math.max(t, p), days = Math.ceil((end - Date.now()) / 864e5);
+  const t = Date.parse(sub.trial_ends), p = sub.paid_until ? Date.parse(sub.paid_until) : 0, g = sub.grace_until ? Date.parse(sub.grace_until) : 0;
+  const end = Math.max(t, p, g), days = Math.ceil((end - Date.now()) / 864e5);
   if (end < Date.now()) return { ok: false, text: "Abonnement expiré : lecture seule. Touchez « S'abonner » pour continuer.", cls: "late" };
+  /* Délai de paiement de 7 jours accordé par l'administrateur (une seule fois). */
+  if (g > Math.max(t, p)) return { ok: true, text: "Délai de paiement jusqu'au " + fd(new Date(g).toISOString().slice(0, 10)) + " (" + days + " j) : touchez « S'abonner » pour payer et garder l'accès.", cls: "wait" };
   return { ok: true, text: (p >= t ? "Abonnement actif jusqu'au " : "Essai gratuit jusqu'au ") + fd(new Date(end).toISOString().slice(0, 10)) + " (" + days + " j)", cls: days <= 5 ? "wait" : "ok" };
 }
 const active = () => subInfo().ok;
 /* Tarifs : 1 mois 55 000 ; 2, 3 ou 6 mois à 50 000 par mois ; 1 an 550 000. Paiement Orange Money, activé à la main par l'administrateur. */
-const OM_NUM = "629 40 40 04", WA_ADMIN = "224628502301";
+const OM_NUM = "629 40 40 04", WA_ADMIN = "224628502301", GRACE_DAYS = 7;
 const PLANS = [{ id: "1", label: "1 mois", months: 1, price: 55000, days: 30 }];
 [2, 3, 6].forEach(n => PLANS.push({ id: String(n), label: n + " mois", months: n, price: 50000 * n, days: 30 * n }));
 PLANS.push({ id: "12", label: "1 an", months: 12, price: 550000, days: 365 });
@@ -689,23 +691,31 @@ function settings() {
 /* Enregistrer un paiement d'abonnement (ou offrir 30 jours) : prolonge la date « payé jusqu'au ». */
 function adminPay(s) {
   /* L'abonnement commence à la fin de l'essai ou de la période déjà payée : le commerçant ne perd aucun jour. */
-  const base = Math.max(Date.now(), s.paid_until ? Date.parse(s.paid_until) : 0, Date.parse(s.trial_ends) || 0);
-  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>';
-  dlgOpen(`<h2>Enregistrer un paiement</h2><p class="mut">${esc(s.email || s.user_id)}<br>Payé jusqu'au : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}</p>
+  const t0 = Date.parse(s.trial_ends) || 0, p0 = s.paid_until ? Date.parse(s.paid_until) : 0, g0 = s.grace_until ? Date.parse(s.grace_until) : 0;
+  let base = Math.max(Date.now(), p0, t0);
+  /* Délai en cours : l'abonnement payé commence au début du délai (les 7 jours sont compris dedans, pas offerts en plus). */
+  if (g0 >= Date.now() && g0 > Math.max(p0, t0)) base = Math.max(g0 - GRACE_DAYS * 864e5, p0, t0);
+  const gBase = Math.max(Date.now(), p0, t0);
+  /* Un délai à la fois : un nouveau délai n'est possible qu'après un paiement qui couvre le précédent. */
+  const canGrace = !g0 || p0 > g0;
+  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>'
+    + (canGrace ? '<option value="grace">Délai : 7 jours (pas encore payé)</option>' : "");
+  dlgOpen(`<h2>Enregistrer un paiement</h2><p class="mut">${esc(s.email || s.user_id)}<br>Payé jusqu'au : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g0 ? (canGrace ? `<br>Dernier délai : jusqu'au ${fd(s.grace_until.slice(0, 10))} (payé depuis)` : `<br>Délai de 7 jours : déjà accordé (jusqu'au ${fd(s.grace_until.slice(0, 10))}), pas encore payé`) : ""}</p>
   <label for="apf">Formule payée</label><select id="apf">${opts}</select>
   <div id="apr" hidden><label for="apn">Nouveau commerçant recommandé (pour le message)</label><input id="apn" maxlength="80" placeholder="Ex. Boutique Kaba"></div>
   <div class="total" id="apt"></div>
   <p class="mut" id="apm"></p>
   <div class="acts"><button class="p" id="apok">Valider</button><button id="apno">Annuler</button></div>`);
   { const f = document.activeElement; if (f && f.blur) f.blur(); }
-  const cur = () => { const v = $("#apf").value; return v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.find(p => p.id === v); };
-  const upd = () => { const p = cur(); $("#apt").innerHTML = (p.price ? `Montant reçu : <b>${gnf(p.price)}</b>` : "<b>Gratuit</b>") + `Nouvel accès jusqu'au ${fd(new Date(base + p.days * 864e5).toISOString().slice(0, 10))}`;
-    $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : "Cadeau : aucun paiement à vérifier.";
+  const cur = () => { const v = $("#apf").value; return v === "grace" ? { label: "Délai de paiement", price: 0, days: GRACE_DAYS, kind: "grace" } : v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.find(p => p.id === v); };
+  const upd = () => { const p = cur(), b = p.kind === "grace" ? gBase : base; $("#apt").innerHTML = (p.price ? `Montant reçu : <b>${gnf(p.price)}</b>` : p.kind === "grace" ? "<b>Pas encore payé</b>" : "<b>Gratuit</b>") + `Nouvel accès jusqu'au ${fd(new Date(b + p.days * 864e5).toISOString().slice(0, 10))}`;
+    $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : p.kind === "grace" ? "Pas de nouveau délai tant qu'il n'a pas payé. Quand il paiera, son abonnement comptera à partir d'aujourd'hui : ces 7 jours seront compris dedans, pas offerts en plus." : "Cadeau : aucun paiement à vérifier.";
     $("#apr").hidden = p.kind !== "ref"; };
   $("#apf").onchange = upd; upd();
   $("#apno").onclick = adminView;
   $("#apok").onclick = async () => { const p = cur();
-    const until = new Date(base + p.days * 864e5), r = await sb.from("subscriptions").update({ paid_until: until.toISOString() }).eq("user_id", s.user_id);
+    const until = new Date((p.kind === "grace" ? gBase : base) + p.days * 864e5);
+    const r = await sb.from("subscriptions").update(p.kind === "grace" ? { grace_until: until.toISOString() } : { paid_until: until.toISOString() }).eq("user_id", s.user_id);
     if (r.error) { alert(r.error.message); return; }
     adminConfirm(s, p, fd(until.toISOString().slice(0, 10)), ($("#apn") && $("#apn").value.trim()) || ""); };
 }
@@ -714,10 +724,12 @@ function adminPay(s) {
 function adminConfirm(s, p, until, who) {
   const msg = p.kind === "ref"
     ? `Bonjour, c'est Amadou de Carnet Clair 🎁\n\nMerci de m'avoir recommandé${who ? " à " + who : " un nouveau commerçant"} : il vient de s'abonner.\n\nComme promis, je vous offre 1 mois gratuit. Votre abonnement est prolongé jusqu'au ${until}.\n\nChaque commerçant que vous me recommandez et qui s'abonne vous donne encore 1 mois offert. Merci pour votre confiance 🙏`
+    : p.kind === "grace"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🤝\n\nComme convenu, je vous rouvre l'accès pendant 7 jours, jusqu'au ${until}, le temps de faire votre paiement.\n\nPaiement par Orange Money au ${OM_NUM}, puis envoyez-moi la capture ici : votre abonnement comptera à partir d'aujourd'hui.\n\nMerci pour votre confiance !`
     : p.kind === "gift"
     ? `Bonjour, c'est Amadou de Carnet Clair 🙏\n\nJe vous offre 30 jours gratuits : votre accès est prolongé jusqu'au ${until}.\n\nVous pouvez tout utiliser normalement. Merci pour votre confiance !`
     : `Bonjour, c'est Amadou de Carnet Clair ✅\n\nJ'ai bien reçu votre paiement de ${gnf(p.price)} par Orange Money. Merci !\n\nVotre abonnement (${p.label}) est activé jusqu'au ${until}.\n\nVous pouvez tout utiliser : clients, factures, paiements et envois WhatsApp. Vous voyez la date dans l'application : Réglages.\n\nUne question ? Répondez simplement à ce message. Bonne vente 🙏`;
-  dlgOpen(`<h2>Abonnement activé ✅</h2><p class="mut">${esc(s.email || "")}<br>Accès jusqu'au ${until}</p>
+  dlgOpen(`<h2>${p.kind === "grace" ? "Accès rouvert pour 7 jours ⏳" : "Abonnement activé ✅"}</h2><p class="mut">${esc(s.email || "")}<br>Accès jusqu'au ${until}</p>
   <label for="m">Message de confirmation (modifiable)</label><textarea id="m" rows="11">${esc(msg)}</textarea>
   <p class="mut">WhatsApp s'ouvre : choisissez le commerçant dans vos discussions.</p>
   <div class="acts"><button class="p" id="wa">📲 Envoyer par WhatsApp</button><button id="cp">Copier</button><button id="bk2">Retour à la liste</button></div>`);
@@ -748,8 +760,8 @@ async function adminView0() {
     const a = act[s.user_id];
     const al = a ? `<span class="mut">Dernière utilisation : ${when(a.last_use)} · ${a.devices ? `<span class="tag ${a.devices > 1 ? "wait" : "ok"}">${a.devices} appareil${a.devices > 1 ? "s" : ""}</span> ${esc(a.kinds || "")}` : "aucun appareil connecté"}</span>` : "";
     const so = a && a.devices && s.user_id !== me ? `<button class="d" data-so="${s.user_id}">Déconnecter ses appareils</button>` : "";
-    const t = Date.parse(s.trial_ends) || 0, p = s.paid_until ? Date.parse(s.paid_until) : 0, ok = Math.max(t, p) >= Date.now();
-    return `<div class="item" style="flex-direction:column;align-items:stretch"><b>${esc(s.email || s.user_id)}</b><span class="mut">Essai : ${s.trial_ends ? fd(s.trial_ends.slice(0, 10)) : "?"} · Payé : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"} <span class="tag ${ok ? "ok" : "late"}">${ok ? "Actif" : "Expiré"}</span></span>${al}<div class="acts" style="margin-top:8px"><button data-ex="${s.user_id}">Enregistrer un paiement</button><button class="d" data-su="${s.user_id}">Suspendre</button>${so}</div></div>`;
+    const t = Date.parse(s.trial_ends) || 0, p = s.paid_until ? Date.parse(s.paid_until) : 0, g = s.grace_until ? Date.parse(s.grace_until) : 0, ok = Math.max(t, p, g) >= Date.now(), gr = ok && g > Math.max(t, p);
+    return `<div class="item" style="flex-direction:column;align-items:stretch"><b>${esc(s.email || s.user_id)}</b><span class="mut">Essai : ${s.trial_ends ? fd(s.trial_ends.slice(0, 10)) : "?"} · Payé : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g ? " · Délai : " + fd(s.grace_until.slice(0, 10)) : ""} <span class="tag ${gr ? "wait" : ok ? "ok" : "late"}">${gr ? "Délai (pas payé)" : ok ? "Actif" : "Expiré"}</span></span>${al}<div class="acts" style="margin-top:8px"><button data-ex="${s.user_id}">Enregistrer un paiement</button><button class="d" data-su="${s.user_id}">Suspendre</button>${so}</div></div>`;
   }).join("");
   const fbAt = (() => { try { return +localStorage.getItem(fbKey()) || 0; } catch (e) { return 0; } })(), fbDays = fbAt ? Math.floor((Date.now() - fbAt) / 864e5) : -1;
   const fbTxt = fbAt ? (fbDays === 0 ? "aujourd'hui" : "il y a " + fbDays + " jour" + (fbDays > 1 ? "s" : "")) : "jamais";
@@ -769,7 +781,8 @@ async function adminView0() {
   }; });
   document.querySelectorAll("[data-su]").forEach(b => { b.onclick = async () => {
     if (!confirm("Suspendre cet abonné ?")) return;
-    const r = await sb.from("subscriptions").update({ paid_until: null, trial_ends: new Date(Date.now() - 1000).toISOString() }).eq("user_id", b.dataset.su);
+    const past = new Date(Date.now() - 1000).toISOString(), s1 = data.find(x => x.user_id === b.dataset.su) || {};
+    const r = await sb.from("subscriptions").update(Object.assign({ paid_until: null, trial_ends: past }, s1.grace_until ? { grace_until: past } : {})).eq("user_id", b.dataset.su);
     if (r.error) alert(r.error.message); adminView();
   }; });
 }
