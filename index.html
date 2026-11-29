@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-11-27">
+<meta name="carnet-clair-version" content="2026-11-28">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -203,7 +203,8 @@ function resetSyn() { ["clients", "invoices", "payments"].forEach(c => { syn[c] 
 
 let queue = Promise.resolve();
 function refreshQuiet() { queue = queue.then(() => loadAll(false, true)).catch(() => {}); return queue; }
-function save() { queue = queue.then(doSave).catch(e => { alert("Erreur d'enregistrement : " + (e.message || e)); return loadAll(false); }); return queue; }
+function save() {
+  if (offline) { alert("Hors connexion : rien n'a été enregistré. Réessayez quand le réseau revient."); queue = queue.then(() => loadAll(true)).catch(() => {}); return queue; } queue = queue.then(doSave).catch(e => { alert("Erreur d'enregistrement : " + (e.message || e)); return loadAll(false); }); return queue; }
 /* Plusieurs téléphones sur le même compte : avant d'envoyer une nouvelle facture, on vérifie sur le serveur
    que son numéro n'a pas déjà été donné par un autre téléphone ; sinon on lui donne le suivant libre. */
 async function fixNewNumbers() {
@@ -242,17 +243,40 @@ async function doSave() {
   if (renum.length) { render(); alert("Un autre téléphone de ce compte a déjà utilisé ce numéro de facture. Nouveau numéro : " + renum.join(", ") + "."); }
 }
 
+/* Hors connexion : la dernière copie des données reste sur ce téléphone, pour consulter sans réseau (rien ne peut être modifié). */
+let offline = false, offAt = 0;
+const snapKey = () => "cc_snap_" + (user ? user.id : ""), lastUserKey = "cc_last_user";
+const netErr = e => !navigator.onLine || /fetch|network|load failed|timeout|délai/i.test(String((e && (e.message || (e.error && e.error.message))) || e || ""));
+function readSnap(uid) { try { const o = JSON.parse(localStorage.getItem("cc_snap_" + uid) || "null"); return o && Array.isArray(o.r) ? o : null; } catch (e) { return null; } }
+function forgetDevice() { try { const u = JSON.parse(localStorage.getItem(lastUserKey) || "null"); if (u) localStorage.removeItem("cc_snap_" + u.id); localStorage.removeItem(lastUserKey); } catch (e) {} }
+const whenTxt = t => { const d = new Date(t); return fd(d.toISOString().slice(0, 10)) + " à " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); };
+window.addEventListener("online", () => { if (user && offline) refreshQuiet(); });
 let lastSig = "";
 async function loadAll(first, quiet) {
   if (mfaPending) return; /* tant que le code Authenticator n'est pas validé, aucune donnée n'est chargée */
   if (first) app('<p class="mut">Chargement…</p>');
-  const r = await Promise.all([
-    sb.from("clients").select("*"), sb.from("invoices").select("*"), sb.from("payments").select("*"),
-    sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
-    sb.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
-    sb.from("admins").select("user_id").eq("user_id", user.id).maybeSingle()
-  ]);
-  const err = r.find(x => x.error);
+  let r;
+  try {
+    r = await Promise.all([
+      sb.from("clients").select("*"), sb.from("invoices").select("*"), sb.from("payments").select("*"),
+      sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      sb.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+      sb.from("admins").select("user_id").eq("user_id", user.id).maybeSingle()
+    ]);
+  } catch (e) { r = [{ error: { message: String(e && e.message || e) } }]; }
+  let err = r.find(x => x.error);
+  const wasOff = offline;
+  if (err && netErr(err.error)) {
+    /* Pas de réseau : on montre la dernière copie gardée sur ce téléphone, en lecture seule. */
+    if (offline && !first) { render(); return; }
+    const snap = readSnap(user.id);
+    if (snap) { r = snap.r; err = null; offline = true; offAt = snap.t; }
+    else if (first) { app(`<div class="top"><h1>Carnet Clair</h1></div><div class="empty">Pas de connexion Internet, et aucune donnée n'est encore gardée sur ce téléphone. Reconnectez-vous au réseau une première fois.</div><div class="acts"><button class="p" id="rt">Réessayer</button></div>`); $("#rt").onclick = () => loadAll(true); return; }
+    else return;
+  } else if (!err) {
+    offline = false;
+    try { localStorage.setItem(snapKey(), JSON.stringify({ t: Date.now(), r: r.map(x => ({ data: x.data })) })); localStorage.setItem(lastUserKey, JSON.stringify({ id: user.id, email: user.email })); } catch (e) {}
+  }
   if (err) { app(`<div class="empty">Erreur de chargement : ${esc(err.error.message)}</div><div class="acts"><button id="rt">Réessayer</button><button id="lo">Se déconnecter</button></div>`); $("#rt").onclick = () => loadAll(true); $("#lo").onclick = () => sb.auth.signOut(); return; }
   S.clients = r[0].data.map(x => ({ id: x.id, name: x.name, phone: x.phone, note: x.note, kind: x.kind || "client", share: x.share_token || null }));
   const invs = r[1].data.map(x => ({ id: x.id, cid: x.client_id, no: x.no, date: x.date, due: x.due || "", items: x.items, del: x.deleted_at || null }));
@@ -265,10 +289,10 @@ async function loadAll(first, quiet) {
   resetSyn();
   if (cid && !S.clients.some(c => c.id === cid)) cid = null; /* client supprimé sur l'autre téléphone */
   const sig = JSON.stringify([S.clients, S.invoices, S.payments, S.trash, S.shop, S.cur, sub]);
-  if (!(quiet && sig === lastSig)) render(); lastSig = sig;
+  if (!(quiet && sig === lastSig && offline === wasOff)) render(); lastSig = sig;
   /* Corbeille : ce qui y est depuis plus de 30 jours est supprimé pour de bon. */
   const lim = Date.now() - 30 * 864e5, old = x => Date.parse(x.del) < lim;
-  if (active() && (S.trash.invoices.some(old) || S.trash.payments.some(old))) { S.trash.invoices = S.trash.invoices.filter(x => !old(x)); S.trash.payments = S.trash.payments.filter(x => !old(x)); save(); }
+  if (!offline && active() && (S.trash.invoices.some(old) || S.trash.payments.some(old))) { S.trash.invoices = S.trash.invoices.filter(x => !old(x)); S.trash.payments = S.trash.payments.filter(x => !old(x)); save(); }
 }
 
 /* ---------- Connexion ---------- */
@@ -315,7 +339,8 @@ function render() {
   if (!user) return renderAuth();
   if (locked) return renderLock();
   const si = subInfo(); let h = "";
-  const banner = si.text ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "";
+  const offb = offline ? `<p style="margin:-6px 0 10px"><span class="tag wait">📴 Hors connexion · données du ${whenTxt(offAt)} · consultation seulement</span></p>` : "";
+  const banner = offb + (si.text ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "");
   if (!cid) {
     const sup = tab === "fournisseur", t = all(tab), list = S.clients.filter(c => (c.kind || "client") === tab);
     h += `<div class="top"><h1>Carnet Clair</h1><button id="bk">Réglages</button></div>${banner}`;
@@ -665,23 +690,42 @@ function settings() {
 function adminPay(s) {
   /* L'abonnement commence à la fin de l'essai ou de la période déjà payée : le commerçant ne perd aucun jour. */
   const base = Math.max(Date.now(), s.paid_until ? Date.parse(s.paid_until) : 0, Date.parse(s.trial_ends) || 0);
-  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + '<option value="gift">Offert : 30 jours gratuits</option>';
+  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>';
   dlgOpen(`<h2>Enregistrer un paiement</h2><p class="mut">${esc(s.email || s.user_id)}<br>Payé jusqu'au : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}</p>
   <label for="apf">Formule payée</label><select id="apf">${opts}</select>
+  <div id="apr" hidden><label for="apn">Nouveau commerçant recommandé (pour le message)</label><input id="apn" maxlength="80" placeholder="Ex. Boutique Kaba"></div>
   <div class="total" id="apt"></div>
   <p class="mut" id="apm"></p>
   <div class="acts"><button class="p" id="apok">Valider</button><button id="apno">Annuler</button></div>`);
   { const f = document.activeElement; if (f && f.blur) f.blur(); }
-  const cur = () => { const v = $("#apf").value; return v === "gift" ? { label: "30 jours offerts", price: 0, days: 30 } : PLANS.find(p => p.id === v); };
+  const cur = () => { const v = $("#apf").value; return v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.find(p => p.id === v); };
   const upd = () => { const p = cur(); $("#apt").innerHTML = (p.price ? `Montant reçu : <b>${gnf(p.price)}</b>` : "<b>Gratuit</b>") + `Nouvel accès jusqu'au ${fd(new Date(base + p.days * 864e5).toISOString().slice(0, 10))}`;
-    $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : "Cadeau : aucun paiement à vérifier."; };
+    $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : "Cadeau : aucun paiement à vérifier.";
+    $("#apr").hidden = p.kind !== "ref"; };
   $("#apf").onchange = upd; upd();
   $("#apno").onclick = adminView;
   $("#apok").onclick = async () => { const p = cur();
-    const r = await sb.from("subscriptions").update({ paid_until: new Date(base + p.days * 864e5).toISOString() }).eq("user_id", s.user_id);
-    if (r.error) { alert(r.error.message); return; } adminView(); };
+    const until = new Date(base + p.days * 864e5), r = await sb.from("subscriptions").update({ paid_until: until.toISOString() }).eq("user_id", s.user_id);
+    if (r.error) { alert(r.error.message); return; }
+    adminConfirm(s, p, fd(until.toISOString().slice(0, 10)), ($("#apn") && $("#apn").value.trim()) || ""); };
 }
 /* Administration : affiche « Chargement… » tout de suite, et le message exact si quelque chose échoue. */
+/* Après validation : message de confirmation prêt à envoyer à l'abonné (paiement, parrainage ou cadeau). */
+function adminConfirm(s, p, until, who) {
+  const msg = p.kind === "ref"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🎁\n\nMerci de m'avoir recommandé${who ? " à " + who : " un nouveau commerçant"} : il vient de s'abonner.\n\nComme promis, je vous offre 1 mois gratuit. Votre abonnement est prolongé jusqu'au ${until}.\n\nChaque commerçant que vous me recommandez et qui s'abonne vous donne encore 1 mois offert. Merci pour votre confiance 🙏`
+    : p.kind === "gift"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🙏\n\nJe vous offre 30 jours gratuits : votre accès est prolongé jusqu'au ${until}.\n\nVous pouvez tout utiliser normalement. Merci pour votre confiance !`
+    : `Bonjour, c'est Amadou de Carnet Clair ✅\n\nJ'ai bien reçu votre paiement de ${gnf(p.price)} par Orange Money. Merci !\n\nVotre abonnement (${p.label}) est activé jusqu'au ${until}.\n\nVous pouvez tout utiliser : clients, factures, paiements et envois WhatsApp. Vous voyez la date dans l'application : Réglages.\n\nUne question ? Répondez simplement à ce message. Bonne vente 🙏`;
+  dlgOpen(`<h2>Abonnement activé ✅</h2><p class="mut">${esc(s.email || "")}<br>Accès jusqu'au ${until}</p>
+  <label for="m">Message de confirmation (modifiable)</label><textarea id="m" rows="11">${esc(msg)}</textarea>
+  <p class="mut">WhatsApp s'ouvre : choisissez le commerçant dans vos discussions.</p>
+  <div class="acts"><button class="p" id="wa">📲 Envoyer par WhatsApp</button><button id="cp">Copier</button><button id="bk2">Retour à la liste</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#bk2").onclick = adminView;
+  $("#cp").onclick = () => { try { navigator.clipboard.writeText($("#m").value); $("#cp").textContent = "Copié"; } catch (e) { $("#m").select(); } };
+  $("#wa").onclick = () => { const a = document.createElement("a"); a.href = "https://wa.me/?text=" + encodeURIComponent($("#m").value); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
 async function adminView() {
   dlgOpen('<h2>Administration</h2><p class="mut">Chargement…</p>');
   try { await adminView0(); }
@@ -1286,11 +1330,17 @@ function boot() {
   const sm = location.hash.match(/^#\/r\/([0-9a-fA-F-]{36})$/);
   if (sm) { statementBoot(sm[1]); return; }
   sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  /* Ouverture sans réseau : on affiche tout de suite la dernière copie gardée sur ce téléphone (lecture seule). */
+  let bootOff = false;
+  if (!navigator.onLine) { let lu = null; try { lu = JSON.parse(localStorage.getItem(lastUserKey) || "null"); } catch (e) {}
+    if (lu && readSnap(lu.id)) { user = lu; bootOff = true; locked = !!getPin(); setTimeout(() => locked ? render() : loadAll(true), 0); } }
   sb.auth.onAuthStateChange((ev, s) => {
     const u = s && s.user ? s.user : null, changed = (u ? u.id : null) !== (user ? user.id : null);
     if (ev === "PASSWORD_RECOVERY") recovering = true;
     if (recovering && u) { user = u; setTimeout(renderNewPassword, 0); return; }
+    if (ev === "SIGNED_OUT") { forgetDevice(); offline = false; } /* déconnexion : la copie du téléphone est effacée */
     if (!changed && ev !== "INITIAL_SESSION") return;
+    if (!u && ev === "INITIAL_SESSION" && bootOff) return; /* sans réseau : on garde la copie du téléphone affichée */
     user = u;
     setTimeout(async () => {
       if (user) {
