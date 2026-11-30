@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-11-29">
+<meta name="carnet-clair-version" content="2026-11-30">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -66,6 +66,7 @@ td:last-child,th:last-child{text-align:right}
 .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;padding:4px 10px;font-size:14px}
 .hero .hz{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hero .hide{background:rgba(255,255,255,.18);color:inherit;border:none;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
+.lk{color:var(--g);font-weight:600;text-decoration:underline}
 .chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
 .chk input{width:auto;min-height:0;margin-top:4px}
 @media print{body *{visibility:hidden}#inv,#inv *{visibility:visible}#inv{position:absolute;left:0;top:0;width:100%;color:#000}}
@@ -304,7 +305,7 @@ function renderAuth(mode) {
   <div class="hero"><small>Suivez vos clients, vos factures et vos paiements</small><div class="big" style="font-size:24px">${mode === "in" ? "Connexion" : "Créer mon compte"}</div></div>
   <label for="ae">E-mail</label><input id="ae" type="email" autocomplete="email" inputmode="email">
   <label for="ap">${mode === "in" ? "Mot de passe" : "Mot de passe (8 caractères minimum, avec majuscule, minuscule et chiffre)"}</label><input id="ap" type="password" autocomplete="${mode === "in" ? "current-password" : "new-password"}">
-  ${mode === "up" ? '<label class="chk" style="margin-top:12px"><input type="checkbox" id="at"><span>J\'accepte les conditions d\'utilisation et la politique de confidentialité.</span></label>' : ""}
+  ${mode === "up" ? '<label class="chk" style="margin-top:12px"><input type="checkbox" id="at"><span>J\'accepte les <a class="lk" href="./cgu.html" target="_blank" rel="noopener">conditions d\'utilisation et la politique de confidentialité</a>.</span></label>' : ""}
   <p class="mut" id="am">${esc(authMsg)}</p>
   <div class="acts" id="ars" style="display:none"><button id="arsb">Renvoyer l'e-mail de confirmation</button></div>
   <div class="acts"><button class="p" id="ago">${mode === "in" ? "Se connecter" : "Créer mon compte"}</button><button id="asw">${mode === "in" ? "Créer un compte" : "J'ai déjà un compte"}</button></div>${mode === "in" ? '<p style="margin-top:12px"><button id="afg" style="border:none;background:none;text-decoration:underline;min-height:0;padding:6px 0">Mot de passe oublié ?</button></p>' : ""}`);
@@ -664,6 +665,7 @@ function settings() {
   <label for="s1">Nom de votre boutique (sur les factures)</label><input id="s1" maxlength="120" value="${esc(S.shop)}">
   <label for="s2">Devise (lettres seulement, par exemple GNF)</label><input id="s2" value="${esc(S.cur)}" placeholder="GNF" maxlength="8">
   <p class="mut">Sauvegarde : appuyez sur « Sauvegarder mes données » chaque semaine et envoyez-vous une copie (Drive, e-mail). Pour la restaurer sur un compte vide : « Importer ».</p>
+  <p class="mut"><a class="lk" href="./cgu.html" target="_blank" rel="noopener">📄 Conditions d'utilisation et confidentialité</a></p>
   <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="sab"${active() ? "" : ' class="p"'}>S'abonner</button><button id="ex">Sauvegarder mes données</button><button id="im">Importer</button>${lastImport() ? '<button id="ui">Annuler le dernier import</button>' : ""}${isAdm ? '<button id="ad">Administration</button>' : ""}<button id="pw">Changer le mot de passe</button><button id="tr">Corbeille${S.trash.invoices.length + S.trash.payments.length ? " (" + (S.trash.invoices.length + S.trash.payments.length) + ")" : ""}</button><button id="pin">Code PIN</button>${isAdm ? '<button id="mfa">Code Authenticator</button>' : ""}<button id="lo">Se déconnecter</button><button id="no">Fermer</button></div>
   <input type="file" id="fl" accept=".json,.txt,application/json,text/plain" hidden>`);
   $("#no").onclick = dlgClose;
