@@ -18,7 +18,7 @@ p,li{overflow-wrap:anywhere} a{color:var(--g)}
 table{border-collapse:collapse;min-width:560px;font-size:14px;background:var(--card)}
 th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:top} th{background:var(--gt)}
 </style></head><body><main>
-<div class="top"><a href="./">← Retour à Carnet Clair</a></div>
+<div class="top"><a href="./" id="retour">← Retour à Carnet Clair</a></div>
 <h1>Carnet Clair : conditions générales d'utilisation</h1>
 <p class="mut">Conditions générales d'utilisation et politique de confidentialité.</p>
 <h2>Article 1. Éditeur, objet et acceptation</h2>
@@ -131,4 +131,13 @@ th,td{border:1px solid var(--line);padding:8px;text-align:left;vertical-align:to
 <li>Adresse : Siguiri, République de Guinée</li>
 </ul>
 <p>Version du 1er décembre 2026.</p>
-</main></body></html>
+</main><script>
+document.getElementById("retour").addEventListener("click", function (e) {
+  e.preventDefault();
+  window.close();
+  setTimeout(function () {
+    if (history.length > 1) { history.back(); } else { location.href = "./"; }
+  }, 300);
+});
+</script>
+</body></html>
