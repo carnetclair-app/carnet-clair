@@ -204,8 +204,32 @@ function counters() {
 }
 function resetSyn() { ["clients", "invoices", "payments"].forEach(c => { syn[c] = {}; allOf(c).forEach(o => { syn[c][o.id] = JSON.stringify(row(c, o)); }); }); }
 
+/* Réseau réellement utilisable ? (le téléphone peut afficher 4G sans que rien ne passe) */
+async function netOk() {
+  if (!navigator.onLine) return false;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { await fetch(SUPABASE_URL + "/auth/v1/health", { headers: { apikey: SUPABASE_KEY }, cache: "no-store", signal: c.signal }); return true; }
+  catch (e) { return false; } finally { clearTimeout(t); }
+}
+/* Formulaire ouvert sans réseau : avertissement permanent, enregistrement bloqué, rien n'est perdu tant que le formulaire reste ouvert. */
+function offShow(msg, isEdit) {
+  const ok = $("#ok"); if (!ok) return;
+  ok.disabled = true;
+  if (!$("#offw")) { const h = document.querySelector("#dlg h2") || $("#dlg").firstElementChild; if (h) h.insertAdjacentHTML("afterend", '<div id="offw" style="background:var(--rt);color:var(--r);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0">Sans internet : ' + msg + ". Gardez ce formulaire ouvert et appuyez sur « Réessayer » quand le réseau revient.</div>"); }
+  if (!$("#rty")) {
+    ok.insertAdjacentHTML("afterend", '<button id="rty">Réessayer</button>');
+    $("#rty").onclick = async () => {
+      const b = $("#rty"); b.disabled = true; b.textContent = "Vérification…";
+      let good = await netOk(); if (good && offline) { await refreshQuiet(); good = !offline; }
+      if (good) {
+        if (isEdit) { dlgClose(); alert("Le réseau est revenu. Rouvrez la modification pour l'enregistrer."); return; }
+        const w = $("#offw"); if (w) w.remove(); b.remove(); ok.disabled = false;
+      } else { b.disabled = false; b.textContent = "Réessayer"; }
+    };
+  }
+}
 let queue = Promise.resolve();
-function refreshQuiet() { queue = queue.then(() => loadAll(false, true)).catch(() => {}); return queue; }
+function refreshQuiet() { forceOff = false; queue = queue.then(() => loadAll(false, true)).catch(() => {}); return queue; }
 function save() {
   if (offline) { alert("Hors connexion : rien n'a été enregistré. Réessayez quand le réseau revient."); queue = queue.then(() => loadAll(true)).catch(() => {}); return queue; } queue = queue.then(doSave).catch(e => { alert("Erreur d'enregistrement : " + (e.message || e)); return loadAll(false); }); return queue; }
 /* Plusieurs téléphones sur le même compte : avant d'envoyer une nouvelle facture, on vérifie sur le serveur
@@ -255,6 +279,7 @@ function forgetDevice() { try { const u = JSON.parse(localStorage.getItem(lastUs
 const whenTxt = t => { const d = new Date(t); return fd(d.toISOString().slice(0, 10)) + " à " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); };
 window.addEventListener("online", () => { if (user && offline) refreshQuiet(); });
 let lastSig = "";
+let forceOff = false, wdFired = false;
 async function loadAll(first, quiet) {
   if (mfaPending) return; /* tant que le code Authenticator n'est pas validé, aucune donnée n'est chargée */
   const useTO = !!(user && (first || offline) && readSnap(user.id));
@@ -265,14 +290,14 @@ async function loadAll(first, quiet) {
   }
   let r;
   try {
-    const reqs = Promise.all([
+    const mk = () => Promise.all([
       sb.from("clients").select("*"), sb.from("invoices").select("*"), sb.from("payments").select("*"),
       sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
       sb.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
       sb.from("admins").select("user_id").eq("user_id", user.id).maybeSingle()
     ]);
     /* Sans réponse au bout de 10 secondes : on bascule sur la copie gardée sur le téléphone (consultation seulement). */
-    r = await (useTO ? Promise.race([reqs, new Promise((res, no) => setTimeout(() => no(new Error("délai dépassé")), 10000))]) : reqs);
+    r = await (forceOff ? Promise.reject(new Error("délai dépassé")) : useTO ? Promise.race([mk(), new Promise((res, no) => setTimeout(() => no(new Error("délai dépassé")), 10000))]) : mk());
   } catch (e) { r = [{ error: { message: String(e && e.message || e) } }]; }
   if (slowT) clearTimeout(slowT);
   let err = r.find(x => x.error);
@@ -350,7 +375,7 @@ function render() {
   if (!user) return renderAuth();
   if (locked) return renderLock();
   const si = subInfo(); let h = "";
-  const offb = offline ? `<p style="margin:-6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag tgoff">Sans internet · vous pouvez consulter, pas enregistrer · données du ${whenTxt(offAt)}</span><button id="rtry" style="min-height:34px;padding:4px 12px">Réessayer</button></p>` : "";
+  const offb = offline ? `<p style="margin:-6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag wait">Sans internet · vous pouvez consulter, pas enregistrer · données du ${whenTxt(offAt)}</span><button id="rtry" style="min-height:34px;padding:4px 12px">Réessayer</button></p>` : "";
   const banner = offb + (si.text ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "");
   if (!cid) {
     const sup = tab === "fournisseur", t = all(tab), list = S.clients.filter(c => (c.kind || "client") === tab);
@@ -376,7 +401,7 @@ function render() {
     h += `<div class="top"><button id="back">Retour</button><button id="ec">Modifier</button></div>${banner}`;
     h += `<h1>${esc(c.name)}</h1><div class="mut">${esc(c.phone || "Pas de téléphone")}${c.note ? " · " + esc(c.note) : ""}</div>`;
     h += `<div class="hero" style="margin-top:12px"><small>${sup ? "Reste à payer au fournisseur" : "Reste à payer"}</small><div class="big">${fmt(x.due)}</div><div class="row3"><div>${sup ? "Acheté" : "Facturé"}<b>${fmt(x.billed)}</b></div><div>Payé<b>${fmt(x.paid)}</b></div><div class="${x.credit ? "plus" : x.late > 0 ? "alert" : ""}">${x.credit ? "Avance" : "En retard"}<b>${fmt(x.credit || x.late)}</b></div></div></div>`;
-    h += `<div class="acts" style="margin-top:0"><button class="p" id="ni">${sup ? "Nouvel achat" : "Nouvelle facture"}</button><button id="np">${sup ? "Enregistrer un paiement" : "Encaisser un paiement"}</button>${x.due && !sup ? '<button id="rl">Relancer</button>' : ""}<button id="sh">Partager le relevé</button></div>`;
+    h += `<div class="acts" style="margin-top:0"><button class="p" id="ni"${offline ? ' disabled style="opacity:.5"' : ""}>${sup ? "Nouvel achat" : "Nouvelle facture"}</button><button id="np"${offline ? ' disabled style="opacity:.5"' : ""}>${sup ? "Enregistrer un paiement" : "Encaisser un paiement"}</button>${x.due && !sup ? '<button id="rl">Relancer</button>' : ""}<button id="sh">Partager le relevé</button></div>${offline ? '<p class="mut" style="margin:6px 0 0;font-size:13px">Boutons grisés : l\'enregistrement n\'est pas possible sans internet.</p>' : ""}`;
     h += `<div class="sec"><h2>${sup ? "Achats" : "Factures"}</h2></div>`;
     if (!x.inv.length) h += `<div class="empty">${sup ? "Aucun achat noté." : "Aucune facture pour ce client."}</div>`;
     else {
@@ -401,7 +426,7 @@ function render() {
 function on(s, f) { const e = $(s); if (e) e.onclick = f; }
 function bind() {
   on("#abo", aboView);
-  on("#rtry", () => { const b = $("#rtry"); if (b) { b.disabled = true; b.textContent = "Essai en cours…"; } refreshQuiet(); });
+  on("#rtry", () => { forceOff = false; const b = $("#rtry"); if (b) { b.disabled = true; b.textContent = "Essai en cours…"; } refreshQuiet(); });
   on("#nc", () => clientForm(null, tab)); on("#tc", () => { tab = "client"; render(); }); on("#hm", () => { hideAmt = !hideAmt; try { localStorage.setItem("cc_hide_amounts", hideAmt ? "1" : "0"); } catch (e) {} render(); }); on("#tf", () => { tab = "fournisseur"; render(); }); on("#ec", () => clientForm(cid)); on("#back", () => { cid = null; render(); });
   on("#ni", () => invForm()); on("#np", () => payForm()); on("#rl", relance); on("#sh", shareStatement); on("#bk", settings); on("#bkx", exportJson);
   document.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => { cid = b.dataset.c; render(); window.scrollTo(0, 0); }; });
@@ -488,13 +513,15 @@ function invForm(id) {
     const last = rows[rows.length - 1]; if (last) { const i = last.querySelectorAll("input"), miss = [!i[0].value.trim(), !(+i[1].value > 0), !(+i[2].value > 0)];
       if (miss.some(Boolean)) { i.forEach((el, k) => el.classList.toggle("miss", miss[k])); $("#alm").style.display = "block"; i[miss.indexOf(true)].focus(); return; } }
     $("#alm").style.display = "none"; $("#ls").insertAdjacentHTML("beforeend", lineRow({ d: "", q: 1, p: "" })); $("#ls .ln:last-child input").focus(); }; $("#no").onclick = dlgClose;
-  $("#ok").onclick = () => {
+  if (offline) offShow("cette facture n'est pas enregistrée", !!ex);
+  $("#ok").onclick = async () => {
     const items = [];
     document.querySelectorAll("#ls .ln").forEach(r => { const i = r.querySelectorAll("input"), q = +i[1].value || 0, p = +i[2].value || 0; if (i[0].value.trim() && q > 0 && p > 0) items.push({ d: i[0].value.trim(), q, p }); });
     if (!items.length) { alert("Ajoutez au moins un article avec quantité et prix."); return; }
     if ($("#ok").disabled) return; $("#ok").disabled = true;
     const date = $("#g1").value || today(), due = $("#g2").value;
     if (due && due < date) { alert("L'échéance (" + fd(due) + ") est avant la date de la facture (" + fd(date) + "). Corrigez l'échéance : c'est la date limite de paiement, après la facture."); $("#ok").disabled = false; $("#g2").focus(); return; }
+    if (!(await netOk())) { offShow("cette facture n'est pas enregistrée", !!ex); return; }
     if (ex) Object.assign(ex, { date, due, items });
     else S.invoices.push({ id: uuid(), cid, no: nextNo(curKind()), date, due, items });
     dlgClose(); render(); save();
@@ -565,10 +592,12 @@ function payForm(id) {
   <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button></div>`);
   if (id) { const a = document.activeElement; if (a && a.blur) a.blur(); }
   $("#no").onclick = () => id ? payView(id) : dlgClose();
-  $("#ok").onclick = () => {
+  if (offline) offShow("ce paiement n'est pas enregistré", !!id);
+  $("#ok").onclick = async () => {
     const a = +$("#h1").value; if (!(a > 0)) { $("#h1").focus(); return; }
     if ($("#ok").disabled) return; $("#ok").disabled = true;
     const o = { amt: a, date: $("#h2").value || today(), method: $("#h3").value, note: $("#h4").value.trim() };
+    if (!(await netOk())) { offShow("ce paiement n'est pas enregistré", !!id); return; }
     let pid = id;
     if (id) Object.assign(p, o); else { pid = uuid(); S.payments.push(Object.assign({ id: pid, cid }, o)); }
     dlgClose(); render(); save().then(function () { if (!id) showReceipt(pid); });
@@ -1355,8 +1384,17 @@ function boot() {
   let bootOff = false;
   if (!navigator.onLine) { let lu = null; try { lu = JSON.parse(localStorage.getItem(lastUserKey) || "null"); } catch (e) {}
     if (lu && readSnap(lu.id)) { user = lu; bootOff = true; locked = !!getPin(); setTimeout(() => locked ? render() : loadAll(true), 0); } }
+  /* Réseau annoncé mais inutilisable : la vérification du compte peut rester sans réponse. Après 4 s on prévient, après 10 s on ouvre la copie du téléphone. */
+  let authSeen = bootOff;
+  if (!bootOff) { let lu2 = null; try { lu2 = JSON.parse(localStorage.getItem(lastUserKey) || "null"); } catch (e) {}
+    if (lu2 && readSnap(lu2.id)) {
+      setTimeout(() => { const el = $("#app"); if (!authSeen && el && el.textContent.trim() === "Chargement…") app('<p class="mut">Chargement…</p><p class="mut" style="font-size:13px">Connexion lente. La dernière copie de vos données s\'affichera dans quelques secondes si le réseau ne répond pas.</p>'); }, 4000);
+      setTimeout(() => { if (authSeen) return; wdFired = true; forceOff = true; bootOff = true; user = lu2; locked = !!getPin(); locked ? render() : loadAll(true); }, 10000);
+    } }
   sb.auth.onAuthStateChange((ev, s) => {
+    authSeen = true;
     const u = s && s.user ? s.user : null, changed = (u ? u.id : null) !== (user ? user.id : null);
+    if (wdFired && u && user && u.id === user.id && ev === "INITIAL_SESSION") { wdFired = false; forceOff = false; if (!locked && !mfaPending) refreshQuiet(); return; } /* le réseau a fini par répondre : on met à jour sans rouvrir le code PIN */
     if (ev === "PASSWORD_RECOVERY") recovering = true;
     if (recovering && u) { user = u; setTimeout(renderNewPassword, 0); return; }
     if (ev === "SIGNED_OUT") { forgetDevice(); offline = false; } /* déconnexion : la copie du téléphone est effacée */
