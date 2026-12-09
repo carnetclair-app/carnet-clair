@@ -1219,9 +1219,9 @@ function renderLock() {
   <div class="acts"><button class="p" id="pgo">Déverrouiller</button><button id="pfo">Code oublié ? Se déconnecter</button></div>`);
   const go = async () => {
     const rec = getPin(), m = $("#pm"), v = $("#pn").value.trim();
-    if (!rec) { locked = false; render(); return; }
+    if (!rec) { locked = false; if (!lastSig) loadAll(true); else render(); return; }
     if (!v) { m.textContent = "Entrez votre code PIN."; return; }
-    if ((await hashPin(v, rec.salt)) === rec.hash) { rec.fails = 0; setPinRec(rec); locked = false; render(); return; }
+    if ((await hashPin(v, rec.salt)) === rec.hash) { rec.fails = 0; setPinRec(rec); locked = false; if (!lastSig) loadAll(true); else render(); return; } /* ouvert sans réseau : les données (copie du téléphone) n'étaient pas encore chargées */
     rec.fails = (rec.fails || 0) + 1;
     if (rec.fails >= 5) { setPinRec(null); locked = false; alert("5 codes incorrects : vous êtes déconnecté. Reconnectez-vous avec votre e-mail et votre mot de passe."); sb.auth.signOut(); return; }
     setPinRec(rec); $("#pn").value = ""; m.textContent = "Code incorrect. Il reste " + (5 - rec.fails) + " essai(s).";
