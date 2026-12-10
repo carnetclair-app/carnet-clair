@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-03">
+<meta name="carnet-clair-version" content="2026-12-09">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -137,6 +137,8 @@ const OM_NUM = "629 40 40 04", WA_ADMIN = "224628502301", GRACE_DAYS = 7;
 const PLANS = [{ id: "1", label: "1 mois", months: 1, price: 30000, days: 30 }];
 [2, 3, 6].forEach(n => PLANS.push({ id: String(n), label: n + " mois", months: n, price: 25000 * n, days: 30 * n }));
 PLANS.push({ id: "12", label: "1 an", months: 12, price: 250000, days: 365 });
+/* Tarif « testeur fondateur » (abonnés avant le 15/12/2026, valable 12 mois) : seulement dans l'administration, pour que le message de confirmation donne le bon montant. */
+const FOUNDER = [{ id: "f1", label: "1 mois, tarif fondateur", months: 1, price: 20000, days: 30 }, { id: "f12", label: "1 an, tarif fondateur", months: 12, price: 200000, days: 365 }];
 const gnf = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GNF";
 const planSave = p => p.months * 30000 - p.price;
 function aboView() {
@@ -735,7 +737,7 @@ function adminPay(s) {
   const gBase = Math.max(Date.now(), p0, t0);
   /* Un délai à la fois : un nouveau délai n'est possible qu'après un paiement qui couvre le précédent. */
   const canGrace = !g0 || p0 > g0;
-  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>'
+  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + FOUNDER.map(p => `<option value="${p.id}">Fondateur ${p.months === 12 ? "1 an" : "1 mois"} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>'
     + (canGrace ? '<option value="grace">Délai : 7 jours (pas encore payé)</option>' : "");
   dlgOpen(`<h2>Enregistrer un paiement</h2><p class="mut">${esc(s.email || s.user_id)}<br>Payé jusqu'au : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g0 ? (canGrace ? `<br>Dernier délai : jusqu'au ${fd(s.grace_until.slice(0, 10))} (payé depuis)` : `<br>Délai de 7 jours : déjà accordé (jusqu'au ${fd(s.grace_until.slice(0, 10))}), pas encore payé`) : ""}</p>
   <label for="apf">Formule payée</label><select id="apf">${opts}</select>
@@ -744,7 +746,7 @@ function adminPay(s) {
   <p class="mut" id="apm"></p>
   <div class="acts"><button class="p" id="apok">Valider</button><button id="apno">Annuler</button></div>`);
   { const f = document.activeElement; if (f && f.blur) f.blur(); }
-  const cur = () => { const v = $("#apf").value; return v === "grace" ? { label: "Délai de paiement", price: 0, days: GRACE_DAYS, kind: "grace" } : v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.find(p => p.id === v); };
+  const cur = () => { const v = $("#apf").value; return v === "grace" ? { label: "Délai de paiement", price: 0, days: GRACE_DAYS, kind: "grace" } : v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.concat(FOUNDER).find(p => p.id === v); };
   const upd = () => { const p = cur(), b = p.kind === "grace" ? gBase : base; $("#apt").innerHTML = (p.price ? `Montant reçu : <b>${gnf(p.price)}</b>` : p.kind === "grace" ? "<b>Pas encore payé</b>" : "<b>Gratuit</b>") + `Nouvel accès jusqu'au ${fd(new Date(b + p.days * 864e5).toISOString().slice(0, 10))}`;
     $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : p.kind === "grace" ? "Pas de nouveau délai tant qu'il n'a pas payé. Quand il paiera, son abonnement comptera à partir d'aujourd'hui : ces 7 jours seront compris dedans, pas offerts en plus." : "Cadeau : aucun paiement à vérifier.";
     $("#apr").hidden = p.kind !== "ref"; };
