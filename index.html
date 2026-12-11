@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-10">
+<meta name="carnet-clair-version" content="2026-12-11">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -33,7 +33,7 @@ label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
 .hero{background:var(--g);color:var(--bg);border-radius:18px;padding:20px;margin-bottom:14px}
 .hero small{opacity:.8}
-.hero .big{font-size:clamp(30px,9vw,46px);font-weight:800;line-height:1.1;margin:2px 0 10px}
+.hero .big{overflow-wrap:anywhere;font-size:clamp(30px,9vw,46px);font-weight:800;line-height:1.1;margin:2px 0 10px}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .row3 div{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:13px}
 .row3 b{display:block;font-size:15px}
@@ -68,8 +68,8 @@ td:last-child,th:last-child{text-align:right}
 .hero .hide{background:rgba(255,255,255,.18);color:inherit;border:none;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
 .lk{color:var(--g);font-weight:600;text-decoration:underline}
 .rows{background:rgba(255,255,255,.14);border-radius:12px;padding:2px 12px;margin-top:6px}
-.rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.25)}.rows>div:last-child{border-bottom:none}
-.rows b{font-size:17px;white-space:nowrap}.rows .red{background:var(--rt);color:var(--r);margin:4px -8px;padding:9px 8px;border-radius:9px;border-bottom:none;cursor:pointer}
+.rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.25)}.rows>div:last-child{border-bottom:none}
+.rows b{font-size:17px;white-space:nowrap;margin-left:auto}.rows .red.nb{cursor:default}.rows .pv{cursor:pointer}.rows .op{border-bottom:none;padding-bottom:4px}.rows .sub{font-size:14px;opacity:.85;padding:2px 0 6px 14px;border-bottom:none}.rows .sub b{font-size:14px}.rows .sub:has(+ div:not(.sub)){border-bottom:1px solid rgba(127,127,127,.25);padding-bottom:9px}.rows .red{background:var(--rt);color:var(--r);margin:4px -8px;padding:9px 8px;border-radius:9px;border-bottom:none;cursor:pointer}
 .qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;font-size:14px;line-height:1.2}
 .qa svg{width:24px;height:24px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.qa button:disabled{opacity:.45}
 .lnk{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:none;padding:6px 2px;min-height:0;color:var(--mut);font-size:14px}.lnk b{color:var(--ink)}
@@ -194,7 +194,7 @@ function calc(id) {
   });
   return { inv, billed, paid: paidAll, due, late, credit: pool };
 }
-function all(kind) { const t = { b: 0, p: 0, d: 0, l: 0 }; S.clients.filter(c => (c.kind || "client") === kind).forEach(c => { const x = calc(c.id); t.b += x.billed; t.p += x.paid; t.d += x.due; t.l += x.late; }); return t; }
+function all(kind) { const t = { b: 0, p: 0, d: 0, l: 0, c: 0 }; S.clients.filter(c => (c.kind || "client") === kind).forEach(c => { const x = calc(c.id); t.b += x.billed; t.p += x.paid; t.d += x.due; t.l += x.late; t.c += x.credit; }); return t; }
 function nextNo(kind) { const y = (kind === "fournisseur" ? "A" : "F") + new Date().getFullYear(), p = y + "-"; let max = +((S.counters || {})[y]) || 0; allInv().forEach(i => { if (String(i.no).indexOf(p) === 0) { const n = parseInt(String(i.no).slice(p.length), 10); if (n > max) max = n; } }); return p + String(max + 1).padStart(3, "0"); }
 function curKind() { const c = S.clients.find(c => c.id === cid); return c && c.kind === "fournisseur" ? "fournisseur" : "client"; }
 
@@ -397,12 +397,11 @@ function render() {
     h += `<div class="acts" style="margin:0 0 12px"><button id="tc" class="${sup ? "" : "p"}">Clients</button><button id="tf" class="${sup ? "p" : ""}">Fournisseurs</button></div>`;
     /* Montants toujours complets, une ligne par montant (lisible même pour de très gros montants). */
     h += `<div class="hero"><div class="hz"><small>${sup ? "Je dois à mes fournisseurs" : "On me doit"}</small><button class="hide" id="hm" aria-label="${hideAmt ? "Afficher les montants" : "Masquer les montants"}">${hideAmt ? "Afficher" : "Masquer"}</button></div><div class="big">${mfmt(t.d)}</div>
-      <div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(t.b)}</b></div><div><span>Payé</span><b>${mfmt(t.p)}</b></div><div class="${t.l > 0 ? "red" : ""}"${t.l > 0 ? ' id="hl" role="button"' : ""}><span>En retard${t.l > 0 && !sup ? " ›" : ""}</span><b>${mfmt(t.l)}</b></div></div></div>`;
+      <div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(t.b)}</b></div>${t.c > 0 ? `<div class="pv${showPay ? " op" : ""}" id="pv" role="button"><span>Payé ${showPay ? "⌄" : "›"}</span><b>${mfmt(t.p - t.c)}</b></div>${showPay ? `<div class="sub"><span>+ ${sup ? "Avances versées" : "Avances reçues"}</span><b>${mfmt(t.c)}</b></div><div class="sub"><span>= Total ${sup ? "versé" : "reçu"}</span><b>${mfmt(t.p)}</b></div>` : ""}` : `<div><span>Payé</span><b>${mfmt(t.p)}</b></div>`}<div class="${t.l > 0 ? "red" : ""}"${t.l > 0 ? ' id="hl" role="button"' : ""}><span>En retard${t.l > 0 && !sup ? " ›" : ""}</span><b>${mfmt(t.l)}</b></div></div></div>`;
     if (hasOther && other.d > 0) h += `<button class="lnk" id="tog"><span>${sup ? "On me doit" : "Je dois à mes fournisseurs"}</span><b>${mfmt(other.d)} ›</b></button>`;
     /* Raccourcis : on choisit d'abord le client (avec recherche). */
     if (!sup) {
-      const ic = { f: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', p: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', r: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>' };
-      const qb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${ic[k]}</svg>${txt}</button>`;
+      const ic = QIC;       const qb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${ic[k]}</svg>${txt}</button>`;
       h += `<div class="qa">${qb("qf", "f", "Nouvelle<br>facture", offline)}${qb("qp", "p", "Encaisser un<br>paiement", offline)}${qb("qr", "r", "Relancer", false)}</div>`;
       if (offline) h += `<p class="mut" style="margin:0;font-size:13px">Facture et paiement grisés : l'enregistrement n'est pas possible sans internet.</p>`;
       /* À relancer : les clients en retard, avec depuis combien de jours. Le total est celui de « En retard ». */
@@ -425,7 +424,7 @@ function render() {
       h += `<div class="list" id="cl">`;
       list.slice().sort((a, b) => calc(b.id).due - calc(a.id).due).forEach(c => {
         const x = calc(c.id);
-        h += `<button class="item" data-c="${c.id}" data-n="${esc((c.name + " " + (c.phone || "")).toLowerCase())}"><span><b>${esc(c.name)}</b><br><span class="mut">${x.inv.length} ${sup ? "achat(s)" : "facture(s)"}${x.late ? ' · <span class="tag late">En retard</span>' : ""}</span></span><span class="amt ${x.late ? "c-r" : x.due ? "c-o" : ""}">${x.due ? mfmt(x.due) : '<span class="tag ok">À jour</span>'}</span></button>`;
+        h += `<button class="item" data-c="${c.id}" data-n="${esc((c.name + " " + (c.phone || "")).toLowerCase())}"><span><b>${esc(c.name)}</b><br><span class="mut">${x.inv.length} ${sup ? "achat(s)" : "facture(s)"}${x.late ? ' · <span class="tag late">En retard</span>' : x.credit ? ' · <span class="tag ok">Avance</span>' : ""}</span></span><span class="amt ${x.late ? "c-r" : x.due ? "c-o" : ""}"${!x.due && x.credit ? ' style="color:var(--g)"' : ""}>${x.due ? mfmt(x.due) : x.credit ? "+ " + mfmt(x.credit) : '<span class="tag ok">À jour</span>'}</span></button>`;
       });
       h += `</div><p class="mut" id="qn" hidden>Aucun résultat.</p>`;
     }
@@ -434,8 +433,10 @@ function render() {
     const x = calc(cid), sup = c.kind === "fournisseur";
     h += `<div class="top"><button id="back">Retour</button><button id="ec">Modifier</button></div>${banner}`;
     h += `<h1>${esc(c.name)}</h1><div class="mut">${esc(c.phone || "Pas de téléphone")}${c.note ? " · " + esc(c.note) : ""}</div>`;
-    h += `<div class="hero" style="margin-top:12px"><small>${sup ? "Reste à payer au fournisseur" : "Reste à payer"}</small><div class="big">${fmt(x.due)}</div><div class="row3"><div>${sup ? "Acheté" : "Facturé"}<b>${fmt(x.billed)}</b></div><div>Payé<b>${fmt(x.paid)}</b></div><div class="${x.credit ? "plus" : x.late > 0 ? "alert" : ""}">${x.credit ? "Avance" : "En retard"}<b>${fmt(x.credit || x.late)}</b></div></div></div>`;
-    h += `<div class="acts" style="margin-top:0"><button class="p" id="ni"${offline ? ' disabled style="opacity:.5"' : ""}>${sup ? "Nouvel achat" : "Nouvelle facture"}</button><button id="np"${offline ? ' disabled style="opacity:.5"' : ""}>${sup ? "Enregistrer un paiement" : "Encaisser un paiement"}</button>${x.due && !sup ? '<button id="rl">Relancer</button>' : ""}<button id="sh">Partager le relevé</button></div>${offline ? '<p class="mut" style="margin:6px 0 0;font-size:13px">Boutons grisés : l\'enregistrement n\'est pas possible sans internet.</p>' : ""}`;
+    h += `<div class="hero" style="margin-top:12px"><small>${sup ? "Reste à payer au fournisseur" : "Reste à payer"}</small><div class="big">${fmt(x.due)}</div><div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${fmt(x.billed)}</b></div>${x.credit ? `<div class="pv${showPay ? " op" : ""}" id="pv" role="button"><span>Payé ${showPay ? "⌄" : "›"}</span><b>${fmt(x.paid)}</b></div>${showPay ? `<div class="sub"><span>dont avance</span><b>${fmt(x.credit)}</b></div>` : ""}` : `<div><span>Payé</span><b>${fmt(x.paid)}</b></div>`}<div class="${x.late > 0 ? "red nb" : ""}"><span>En retard</span><b>${fmt(x.late)}</b></div></div></div>`;
+    { const tb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${QIC[k]}</svg>${txt}</button>`, rl = x.due && !sup;
+      const tiles = [tb("ni", "f", sup ? "Nouvel<br>achat" : "Nouvelle<br>facture", offline), tb("np", "p", sup ? "Enregistrer un<br>paiement" : "Encaisser un<br>paiement", offline), rl ? tb("rl", "r", "Relancer", false) : tb("sh", "s", "Partager<br>le relevé", false)];
+      h += `<div class="qa">${tiles.join("")}</div>${rl ? '<button id="sh" style="width:100%;margin-top:4px">Partager le relevé</button>' : ""}${offline ? '<p class="mut" style="margin:6px 0 0;font-size:13px">Facture et paiement grisés : l\'enregistrement n\'est pas possible sans internet.</p>' : ""}`; }
     h += `<div class="sec"><h2>${sup ? "Achats" : "Factures"}</h2></div>`;
     if (!x.inv.length) h += `<div class="empty">${sup ? "Aucun achat noté." : "Aucune facture pour ce client."}</div>`;
     else {
@@ -457,7 +458,8 @@ function render() {
   }
   app(h); bind();
 }
-let showAllLate = false;
+let showAllLate = false, showPay = false;
+const QIC = { f: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', p: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', r: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>', s: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.4M8.2 13.1l7.6 4.4"/>' };
 /* Raccourci de l'accueil : choisir le client (recherche par nom ou téléphone), puis ouvrir la facture, le paiement ou la relance. */
 function pickClient(act) {
   const cl = S.clients.filter(c => (c.kind || "client") === "client").map(c => ({ c, x: calc(c.id) }))
@@ -481,15 +483,16 @@ function on(s, f) { const e = $(s); if (e) e.onclick = f; }
 function bind() {
   on("#abo", aboView);
   on("#tog", () => { tab = tab === "fournisseur" ? "client" : "fournisseur"; render(); window.scrollTo(0, 0); });
+  on("#pv", () => { showPay = !showPay; render(); });
   on("#hl", () => { const r = $("#relsec"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); });
   on("#allate", () => { showAllLate = true; render(); const r = $("#relsec"); if (r) r.scrollIntoView({ block: "start" }); });
   on("#qf", () => pickClient("f")); on("#qp", () => pickClient("p")); on("#qr", () => pickClient("r"));
   if ($("#q")) $("#q").oninput = () => { const v = $("#q").value.trim().toLowerCase(); let n = 0;
     document.querySelectorAll("#cl [data-n]").forEach(b => { const ok = !v || b.dataset.n.indexOf(v) > -1; b.hidden = !ok; if (ok) n++; }); $("#qn").hidden = n > 0; };
   on("#rtry", () => { forceOff = false; const b = $("#rtry"); if (b) { b.disabled = true; b.textContent = "Essai en cours…"; } refreshQuiet(); });
-  on("#nc", () => clientForm(null, tab)); on("#tc", () => { tab = "client"; render(); }); on("#hm", () => { hideAmt = !hideAmt; try { localStorage.setItem("cc_hide_amounts", hideAmt ? "1" : "0"); } catch (e) {} render(); }); on("#tf", () => { tab = "fournisseur"; render(); }); on("#ec", () => clientForm(cid)); on("#back", () => { cid = null; render(); });
+  on("#nc", () => clientForm(null, tab)); on("#tc", () => { tab = "client"; render(); }); on("#hm", () => { hideAmt = !hideAmt; try { localStorage.setItem("cc_hide_amounts", hideAmt ? "1" : "0"); } catch (e) {} render(); }); on("#tf", () => { tab = "fournisseur"; render(); }); on("#ec", () => clientForm(cid)); on("#back", () => { cid = null; showPay = false; render(); });
   on("#ni", () => invForm()); on("#np", () => payForm()); on("#rl", relance); on("#sh", shareStatement); on("#bk", settings); on("#bkx", exportJson);
-  document.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => { cid = b.dataset.c; render(); window.scrollTo(0, 0); }; });
+  document.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => { cid = b.dataset.c; showPay = false; render(); window.scrollTo(0, 0); }; });
   document.querySelectorAll("[data-i]").forEach(b => { b.onclick = () => invView(b.dataset.i); });
   document.querySelectorAll("[data-p]").forEach(b => { b.onclick = () => payView(b.dataset.p); });
 }
