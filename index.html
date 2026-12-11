@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-09">
+<meta name="carnet-clair-version" content="2026-12-10">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -67,6 +67,14 @@ td:last-child,th:last-child{text-align:right}
 .hero .hz{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hero .hide{background:rgba(255,255,255,.18);color:inherit;border:none;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
 .lk{color:var(--g);font-weight:600;text-decoration:underline}
+.rows{background:rgba(255,255,255,.14);border-radius:12px;padding:2px 12px;margin-top:6px}
+.rows>div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.25)}.rows>div:last-child{border-bottom:none}
+.rows b{font-size:17px;white-space:nowrap}.rows .red{background:var(--rt);color:var(--r);margin:4px -8px;padding:9px 8px;border-radius:9px;border-bottom:none;cursor:pointer}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;font-size:14px;line-height:1.2}
+.qa svg{width:24px;height:24px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.qa button:disabled{opacity:.45}
+.lnk{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:none;padding:6px 2px;min-height:0;color:var(--mut);font-size:14px}.lnk b{color:var(--ink)}
+.srch{margin:0 0 10px}
+[hidden]{display:none!important}
 .chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
 .chk input{width:auto;min-height:0;margin-top:4px}
 @media print{body *{visibility:hidden}#inv,#inv *{visibility:visible}#inv{position:absolute;left:0;top:0;width:100%;color:#000}}
@@ -129,7 +137,7 @@ function subInfo() {
   if (end < Date.now()) return { ok: false, text: "Abonnement expiré : lecture seule. Touchez « S'abonner » pour continuer.", cls: "late" };
   /* Délai de paiement de 7 jours accordé par l'administrateur (une seule fois). */
   if (g > Math.max(t, p)) return { ok: true, text: "Délai de paiement jusqu'au " + fd(new Date(g).toISOString().slice(0, 10)) + " (" + days + " j) : touchez « S'abonner » pour payer et garder l'accès.", cls: "wait" };
-  return { ok: true, text: (p >= t ? "Abonnement actif jusqu'au " : "Essai gratuit jusqu'au ") + fd(new Date(end).toISOString().slice(0, 10)) + " (" + days + " j)", cls: days <= 5 ? "wait" : "ok" };
+  return { ok: true, text: (p >= t ? "Abonnement actif jusqu'au " : "Essai gratuit jusqu'au ") + fd(new Date(end).toISOString().slice(0, 10)) + " (" + days + " j)", cls: days <= 7 ? "wait" : "ok" };
 }
 const active = () => subInfo().ok;
 /* Tarifs : 1 mois 30 000 ; 2, 3 ou 6 mois à 25 000 par mois ; 1 an 250 000. Paiement Orange Money, activé à la main par l'administrateur. */
@@ -378,24 +386,48 @@ function render() {
   if (locked) return renderLock();
   const si = subInfo(); let h = "";
   const offb = offline ? `<p style="margin:-6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag wait">Sans internet · vous pouvez consulter, pas enregistrer · données du ${whenTxt(offAt)}</span><button id="rtry" style="min-height:34px;padding:4px 12px">Réessayer</button></p>` : "";
-  const banner = offb + (si.text ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "");
+  const banner = offb + (si.text && si.cls !== "ok" ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "");
   if (!cid) {
     const sup = tab === "fournisseur", t = all(tab), list = S.clients.filter(c => (c.kind || "client") === tab);
+    const other = all(sup ? "client" : "fournisseur"), hasOther = S.clients.some(c => (c.kind || "client") === (sup ? "client" : "fournisseur"));
     h += `<div class="top"><h1>Carnet Clair</h1><button id="bk">Réglages</button></div>${banner}`;
     const lx = lastExport(), days = lx ? Math.floor((Date.now() - lx) / 864e5) : -1;
     if (S.invoices.length + S.payments.length > 0 && (days < 0 || days >= 7))
-      h += `<div class="item" style="margin:0 0 12px;cursor:default"><span class="mut">${days < 0 ? "Aucune sauvegarde de vos données sur ce téléphone." : "Dernière sauvegarde il y a " + days + " jours."}</span><button id="bkx">Sauvegarder</button></div>`;
+      h += `<p class="mut" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px"><span>${days < 0 ? "Aucune sauvegarde sur ce téléphone." : "Dernière sauvegarde il y a " + days + " jours."}</span><button id="bkx" style="min-height:32px;padding:4px 10px;font-size:14px">Sauvegarder</button></p>`;
     h += `<div class="acts" style="margin:0 0 12px"><button id="tc" class="${sup ? "" : "p"}">Clients</button><button id="tf" class="${sup ? "p" : ""}">Fournisseurs</button></div>`;
-    h += `<div class="hero"><div class="hz"><small>${sup ? "Reste à payer à mes fournisseurs" : "Reste à encaisser"}</small><button class="hide" id="hm" aria-label="${hideAmt ? "Afficher les montants" : "Masquer les montants"}">${hideAmt ? "Afficher" : "Masquer"}</button></div><div class="big">${mfmt(t.d)}</div><div class="row3"><div>${sup ? "Acheté" : "Facturé"}<b>${mfmt(t.b)}</b></div><div>${sup ? "Payé" : "Encaissé"}<b>${mfmt(t.p)}</b></div><div class="${t.l > 0 ? "alert" : ""}">En retard<b>${mfmt(t.l)}</b></div></div></div>`;
-    h += `<div class="bar"><button class="p" id="nc">${sup ? "Nouveau fournisseur" : "Nouveau client"}</button></div>`;
+    /* Montants toujours complets, une ligne par montant (lisible même pour de très gros montants). */
+    h += `<div class="hero"><div class="hz"><small>${sup ? "Je dois à mes fournisseurs" : "On me doit"}</small><button class="hide" id="hm" aria-label="${hideAmt ? "Afficher les montants" : "Masquer les montants"}">${hideAmt ? "Afficher" : "Masquer"}</button></div><div class="big">${mfmt(t.d)}</div>
+      <div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(t.b)}</b></div><div><span>Payé</span><b>${mfmt(t.p)}</b></div><div class="${t.l > 0 ? "red" : ""}"${t.l > 0 ? ' id="hl" role="button"' : ""}><span>En retard${t.l > 0 && !sup ? " ›" : ""}</span><b>${mfmt(t.l)}</b></div></div></div>`;
+    if (hasOther && other.d > 0) h += `<button class="lnk" id="tog"><span>${sup ? "On me doit" : "Je dois à mes fournisseurs"}</span><b>${mfmt(other.d)} ›</b></button>`;
+    /* Raccourcis : on choisit d'abord le client (avec recherche). */
+    if (!sup) {
+      const ic = { f: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', p: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', r: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>' };
+      const qb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${ic[k]}</svg>${txt}</button>`;
+      h += `<div class="qa">${qb("qf", "f", "Nouvelle<br>facture", offline)}${qb("qp", "p", "Encaisser un<br>paiement", offline)}${qb("qr", "r", "Relancer", false)}</div>`;
+      if (offline) h += `<p class="mut" style="margin:0;font-size:13px">Facture et paiement grisés : l'enregistrement n'est pas possible sans internet.</p>`;
+      /* À relancer : les clients en retard, avec depuis combien de jours. Le total est celui de « En retard ». */
+      const lateL = list.map(c => ({ c, x: calc(c.id) })).filter(o => o.x.late > 0).map(o => {
+        const old = o.x.inv.filter(i => i.rest > 0 && i.due && i.due < today()).map(i => i.due).sort()[0];
+        return Object.assign(o, { days: Math.max(1, Math.floor((Date.parse(today()) - Date.parse(old)) / 864e5)) });
+      }).sort((a, b) => b.x.late - a.x.late);
+      if (lateL.length) {
+        h += `<div class="sec" id="relsec"><h2 style="font-size:18px">À relancer · ${lateL.length} client${lateL.length > 1 ? "s" : ""}, ${mfmt(t.l)}</h2></div><div class="list">`;
+        lateL.forEach((o, k) => { h += `<button class="item" data-c="${o.c.id}"${k >= 5 && !showAllLate ? ' hidden' : ""}><span><b>${esc(o.c.name)}</b><br><span class="mut c-r">en retard depuis ${o.days} j</span></span><span class="amt c-r">${mfmt(o.x.late)}</span></button>`; });
+        h += `</div>`;
+        if (lateL.length > 5 && !showAllLate) h += `<button id="allate" style="margin-top:8px">Voir les ${lateL.length} clients en retard</button>`;
+      }
+    }
+    h += `<div class="sec"><h2 style="font-size:18px">${sup ? "Mes fournisseurs" : "Mes clients"}</h2></div>`;
+    h += `<div class="bar" style="margin-top:0"><button class="p" id="nc">${sup ? "Nouveau fournisseur" : "Nouveau client"}</button></div>`;
     if (!list.length) h += `<div class="empty">${sup ? "Aucun fournisseur. Ajoutez un fournisseur, puis notez vos achats et vos paiements." : "Aucun client. Ajoutez votre premier client, puis créez sa première facture."}</div>`;
     else {
-      h += `<div class="list">`;
+      if (list.length > 5) h += `<input id="q" class="srch" type="search" placeholder="${sup ? "Rechercher un fournisseur" : "Rechercher un client"} (nom ou téléphone)" aria-label="Rechercher">`;
+      h += `<div class="list" id="cl">`;
       list.slice().sort((a, b) => calc(b.id).due - calc(a.id).due).forEach(c => {
         const x = calc(c.id);
-        h += `<button class="item" data-c="${c.id}"><span><b>${esc(c.name)}</b><br><span class="mut">${x.inv.length} ${sup ? "achat(s)" : "facture(s)"}${x.late ? ' · <span class="tag late">En retard</span>' : ""}</span></span><span class="amt ${x.late ? "c-r" : x.due ? "c-o" : ""}">${x.due ? mfmt(x.due) : '<span class="tag ok">À jour</span>'}</span></button>`;
+        h += `<button class="item" data-c="${c.id}" data-n="${esc((c.name + " " + (c.phone || "")).toLowerCase())}"><span><b>${esc(c.name)}</b><br><span class="mut">${x.inv.length} ${sup ? "achat(s)" : "facture(s)"}${x.late ? ' · <span class="tag late">En retard</span>' : ""}</span></span><span class="amt ${x.late ? "c-r" : x.due ? "c-o" : ""}">${x.due ? mfmt(x.due) : '<span class="tag ok">À jour</span>'}</span></button>`;
       });
-      h += `</div>`;
+      h += `</div><p class="mut" id="qn" hidden>Aucun résultat.</p>`;
     }
   } else {
     const c = S.clients.find(c => c.id === cid); if (!c) { cid = null; return render(); }
@@ -425,9 +457,35 @@ function render() {
   }
   app(h); bind();
 }
+let showAllLate = false;
+/* Raccourci de l'accueil : choisir le client (recherche par nom ou téléphone), puis ouvrir la facture, le paiement ou la relance. */
+function pickClient(act) {
+  const cl = S.clients.filter(c => (c.kind || "client") === "client").map(c => ({ c, x: calc(c.id) }))
+    .filter(o => act !== "r" || o.x.due > 0).sort((a, b) => act === "r" ? b.x.late - a.x.late || b.x.due - a.x.due : a.c.name.localeCompare(b.c.name, "fr"));
+  const title = act === "f" ? "Nouvelle facture : quel client ?" : act === "p" ? "Encaisser : quel client ?" : "Relancer : quel client ?";
+  const rows = cl.map(o => `<button class="item" data-pk="${o.c.id}" data-n="${esc((o.c.name + " " + (o.c.phone || "")).toLowerCase())}"><span><b>${esc(o.c.name)}</b>${o.c.phone ? `<br><span class="mut">${esc(o.c.phone)}</span>` : ""}</span><span class="amt ${o.x.late ? "c-r" : o.x.due ? "c-o" : ""}">${o.x.due ? mfmt(o.x.due) : ""}</span></button>`).join("");
+  dlgOpen(`<h2>${title}</h2>
+  ${cl.length > 5 ? '<input id="pq" type="search" placeholder="Tapez un nom ou un numéro" aria-label="Rechercher un client" style="margin:10px 0">' : ""}
+  <div class="list" id="pl" style="margin-top:10px;max-height:52vh;overflow:auto">${rows || `<div class="empty">${act === "r" ? "Aucun client ne vous doit d'argent." : "Aucun client pour l'instant."}</div>`}</div>
+  <p class="mut" id="pn" hidden>Aucun client trouvé.</p>
+  <div class="acts">${act !== "r" ? '<button id="pnew">+ Nouveau client</button>' : ""}<button id="no">Annuler</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#no").onclick = dlgClose;
+  if ($("#pnew")) $("#pnew").onclick = () => { tab = "client"; clientForm(null, "client"); };
+  if ($("#pq")) $("#pq").oninput = () => { const v = $("#pq").value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll("#pl [data-n]").forEach(b => { const ok = !v || b.dataset.n.indexOf(v) > -1; b.hidden = !ok; if (ok) n++; }); $("#pn").hidden = n > 0; };
+  document.querySelectorAll("[data-pk]").forEach(b => { b.onclick = () => { cid = b.dataset.pk; tab = "client"; render(); window.scrollTo(0, 0);
+    if (act === "f") invForm(); else if (act === "p") payForm(); else relance(); }; });
+}
 function on(s, f) { const e = $(s); if (e) e.onclick = f; }
 function bind() {
   on("#abo", aboView);
+  on("#tog", () => { tab = tab === "fournisseur" ? "client" : "fournisseur"; render(); window.scrollTo(0, 0); });
+  on("#hl", () => { const r = $("#relsec"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  on("#allate", () => { showAllLate = true; render(); const r = $("#relsec"); if (r) r.scrollIntoView({ block: "start" }); });
+  on("#qf", () => pickClient("f")); on("#qp", () => pickClient("p")); on("#qr", () => pickClient("r"));
+  if ($("#q")) $("#q").oninput = () => { const v = $("#q").value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll("#cl [data-n]").forEach(b => { const ok = !v || b.dataset.n.indexOf(v) > -1; b.hidden = !ok; if (ok) n++; }); $("#qn").hidden = n > 0; };
   on("#rtry", () => { forceOff = false; const b = $("#rtry"); if (b) { b.disabled = true; b.textContent = "Essai en cours…"; } refreshQuiet(); });
   on("#nc", () => clientForm(null, tab)); on("#tc", () => { tab = "client"; render(); }); on("#hm", () => { hideAmt = !hideAmt; try { localStorage.setItem("cc_hide_amounts", hideAmt ? "1" : "0"); } catch (e) {} render(); }); on("#tf", () => { tab = "fournisseur"; render(); }); on("#ec", () => clientForm(cid)); on("#back", () => { cid = null; render(); });
   on("#ni", () => invForm()); on("#np", () => payForm()); on("#rl", relance); on("#sh", shareStatement); on("#bk", settings); on("#bkx", exportJson);
