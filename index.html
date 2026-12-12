@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-11">
+<meta name="carnet-clair-version" content="2026-12-12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -290,6 +290,23 @@ const whenTxt = t => { const d = new Date(t); return fd(d.toISOString().slice(0,
 window.addEventListener("online", () => { if (user && offline) refreshQuiet(); });
 let lastSig = "";
 let forceOff = false, wdFired = false;
+/* Modèle du téléphone (ex. SM-A155F), visible seulement par l'administrateur. Chrome le donne à l'application si elle le demande. */
+let devNoted = false;
+async function noteDevice() {
+  if (devNoted || !sb || !user) return; devNoted = true;
+  try {
+    let id = localStorage.getItem("cc_dev_id"); if (!id) { id = uuid(); localStorage.setItem("cc_dev_id", id); }
+    const ua = navigator.userAgent || "", plat = /iphone|ipad/i.test(ua) ? "iPhone" : /android/i.test(ua) ? "Android" : "ordinateur";
+    let mdl = "";
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(["model"]); mdl = String(h.model || "").trim(); }
+    await sb.rpc("note_device", { did: id, mdl, plat });
+  } catch (e) {}
+}
+function brandOf(m) {
+  const M = [[/^SM-/i, "Samsung"], [/^TECNO\b/i, "Tecno"], [/^Infinix\b/i, "Infinix"], [/^itel\b/i, "itel"], [/^(Redmi|POCO|Mi )/i, "Xiaomi"], [/^(M\d{4}[A-Z]|2\d{6,}[A-Z]*$)/, "Xiaomi"], [/^CPH\d/i, "Oppo"], [/^RMX\d/i, "Realme"], [/^(V\d{4}|vivo\b)/i, "Vivo"], [/^Pixel\b/i, "Google"], [/^Nokia\b/i, "Nokia"], [/^moto\b/i, "Motorola"]];
+  const f = M.find(x => x[0].test(m)); if (!f) return m;
+  return new RegExp("^" + f[1], "i").test(m) ? m : f[1] + " " + m;
+}
 async function loadAll(first, quiet) {
   if (mfaPending) return; /* tant que le code Authenticator n'est pas validé, aucune donnée n'est chargée */
   const useTO = !!(user && (first || offline) && readSnap(user.id));
@@ -320,7 +337,7 @@ async function loadAll(first, quiet) {
     else if (first) { app(`<div class="top"><h1>Carnet Clair</h1></div><div class="empty">Pas de connexion Internet, et aucune donnée n'est encore gardée sur ce téléphone. Reconnectez-vous au réseau une première fois.</div><div class="acts"><button class="p" id="rt">Réessayer</button></div>`); $("#rt").onclick = () => loadAll(true); return; }
     else return;
   } else if (!err) {
-    offline = false;
+    offline = false; noteDevice();
     try { localStorage.setItem(snapKey(), JSON.stringify({ t: Date.now(), r: r.map(x => ({ data: x.data })) })); localStorage.setItem(lastUserKey, JSON.stringify({ id: user.id, email: user.email })); } catch (e) {}
   }
   if (err) { app(`<div class="empty">Erreur de chargement : ${esc(err.error.message)}</div><div class="acts"><button id="rt">Réessayer</button><button id="lo">Se déconnecter</button></div>`); $("#rt").onclick = () => loadAll(true); $("#lo").onclick = () => sb.auth.signOut(); return; }
@@ -853,12 +870,18 @@ async function adminView0() {
   /* Dernière utilisation et appareils (fonction admin_activity, réservée à l'administrateur avec code Authenticator). */
   const act = {};
   try { const a = await Promise.race([sb.rpc("admin_activity"), new Promise(r => setTimeout(() => r({ error: { message: "délai dépassé" } }), 10000))]); if (!a.error && Array.isArray(a.data)) a.data.forEach(r => { act[r.user_id] = r; }); } catch (e) {}
+  const devs = {};
+  try { const d = await Promise.race([sb.rpc("admin_devices"), new Promise(r => setTimeout(() => r({ error: { message: "délai dépassé" } }), 10000))]); if (!d.error && Array.isArray(d.data)) d.data.forEach(r => { (devs[r.user_id] = devs[r.user_id] || []).push(r); }); } catch (e) {}
   const when = ts => { if (!ts) return "jamais"; const d = new Date(ts), day = d.toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), h = String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
     return (day === today() ? "aujourd'hui" : day === y ? "hier" : "le " + fd(day)) + " à " + h; };
   const me = user ? user.id : "";
+  const devList = (uid, a) => { const L = devs[uid] || [], known = L.filter(d => d.model);
+    const li = known.map(d => `<li>${esc(brandOf(d.model))} <span class="mut">· vu ${when(d.last_seen)}</span></li>`).join("");
+    const rest = Math.max(0, a.devices - known.length);
+    return `<div id="dv-${uid}" hidden style="margin:6px 0 0;font-size:14px">${li ? `<ul style="margin:0;padding-left:18px">${li}</ul>` : ""}<span class="mut">${rest ? `${known.length ? "Et " : ""}${rest} téléphone${rest > 1 ? "s" : ""} pas encore identifié${rest > 1 ? "s" : ""} : le modèle apparaîtra à sa prochaine ouverture de l'application.` : ""}</span></div>`; };
   const rows = data.map(s => {
     const a = act[s.user_id];
-    const al = a ? `<span class="mut">Dernière utilisation : ${when(a.last_use)} · ${a.devices ? `<span class="tag ${a.devices > 1 ? "wait" : "ok"}">${a.devices} appareil${a.devices > 1 ? "s" : ""}</span> ${esc(a.kinds || "")}` : "aucun appareil connecté"}</span>` : "";
+    const al = a ? `<span class="mut">Dernière utilisation : ${when(a.last_use)} · ${a.devices ? `<button class="tag ${a.devices > 1 ? "wait" : "ok"}" data-dv="${s.user_id}" style="border:none;min-height:0;font:inherit;cursor:pointer">${a.devices} connexion${a.devices > 1 ? "s" : ""} ›</button>` : "aucune connexion"}</span>${a.devices ? devList(s.user_id, a) : ""}` : "";
     const so = a && a.devices && s.user_id !== me ? `<button class="d" data-so="${s.user_id}">Déconnecter ses appareils</button>` : "";
     const t = Date.parse(s.trial_ends) || 0, p = s.paid_until ? Date.parse(s.paid_until) : 0, g = s.grace_until ? Date.parse(s.grace_until) : 0, ok = Math.max(t, p, g) >= Date.now(), gr = ok && g > Math.max(t, p);
     return `<div class="item" style="flex-direction:column;align-items:stretch"><b>${esc(s.email || s.user_id)}</b><span class="mut">Essai : ${s.trial_ends ? fd(s.trial_ends.slice(0, 10)) : "?"} · Payé : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g ? " · Délai : " + fd(s.grace_until.slice(0, 10)) : ""} <span class="tag ${gr ? "wait" : ok ? "ok" : "late"}">${gr ? "Délai (pas payé)" : ok ? "Actif" : "Expiré"}</span></span>${al}<div class="acts" style="margin-top:8px"><button data-ex="${s.user_id}">Enregistrer un paiement</button><button class="d" data-su="${s.user_id}">Suspendre</button>${so}</div></div>`;
@@ -871,6 +894,7 @@ async function adminView0() {
   { const f = document.activeElement; if (f && f.blur) f.blur(); }
   $("#no").onclick = dlgClose; $("#fb").onclick = fullBackup; $("#fr").onclick = fullRestore;
   document.querySelectorAll("[data-ex]").forEach(b => { b.onclick = () => adminPay(data.find(x => x.user_id === b.dataset.ex)); });
+  document.querySelectorAll("[data-dv]").forEach(b => { b.onclick = () => { const el = $("#dv-" + b.dataset.dv); if (!el) return; el.hidden = !el.hidden; b.textContent = b.textContent.replace(/[›⌄]$/, el.hidden ? "›" : "⌄"); }; });
   document.querySelectorAll("[data-so]").forEach(b => { b.onclick = async () => {
     const s0 = data.find(x => x.user_id === b.dataset.so);
     if (!confirm("Déconnecter tous les appareils de " + (s0.email || "cet abonné") + " ?\n\nIl devra se reconnecter avec son e-mail et son mot de passe. Un appareil ouvert en ce moment sera déconnecté au plus tard dans l'heure. Ses données ne sont pas touchées.")) return;
