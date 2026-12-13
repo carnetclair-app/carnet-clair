@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-12">
+<meta name="carnet-clair-version" content="2026-12-13">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -415,6 +415,7 @@ function render() {
     /* Montants toujours complets, une ligne par montant (lisible même pour de très gros montants). */
     h += `<div class="hero"><div class="hz"><small>${sup ? "Je dois à mes fournisseurs" : "On me doit"}</small><button class="hide" id="hm" aria-label="${hideAmt ? "Afficher les montants" : "Masquer les montants"}">${hideAmt ? "Afficher" : "Masquer"}</button></div><div class="big">${mfmt(t.d)}</div>
       <div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(t.b)}</b></div>${t.c > 0 ? `<div class="pv${showPay ? " op" : ""}" id="pv" role="button"><span>Payé ${showPay ? "⌄" : "›"}</span><b>${mfmt(t.p - t.c)}</b></div>${showPay ? `<div class="sub"><span>+ ${sup ? "Avances versées" : "Avances reçues"}</span><b>${mfmt(t.c)}</b></div><div class="sub"><span>= Total ${sup ? "versé" : "reçu"}</span><b>${mfmt(t.p)}</b></div>` : ""}` : `<div><span>Payé</span><b>${mfmt(t.p)}</b></div>`}<div class="${t.l > 0 ? "red" : ""}"${t.l > 0 ? ' id="hl" role="button"' : ""}><span>En retard${t.l > 0 && !sup ? " ›" : ""}</span><b>${mfmt(t.l)}</b></div></div></div>`;
+    if (S.invoices.length || S.payments.length) h += `<button class="lnk" id="bm"><span>📊 Bilan du mois</span><b>›</b></button>`;
     if (hasOther && other.d > 0) h += `<button class="lnk" id="tog"><span>${sup ? "On me doit" : "Je dois à mes fournisseurs"}</span><b>${mfmt(other.d)} ›</b></button>`;
     /* Raccourcis : on choisit d'abord le client (avec recherche). */
     if (!sup) {
@@ -499,6 +500,7 @@ function pickClient(act) {
 function on(s, f) { const e = $(s); if (e) e.onclick = f; }
 function bind() {
   on("#abo", aboView);
+  on("#bm", () => bilanView());
   on("#tog", () => { tab = tab === "fournisseur" ? "client" : "fournisseur"; render(); window.scrollTo(0, 0); });
   on("#pv", () => { showPay = !showPay; render(); });
   on("#hl", () => { const r = $("#relsec"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); });
@@ -512,6 +514,49 @@ function bind() {
   document.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => { cid = b.dataset.c; showPay = false; render(); window.scrollTo(0, 0); }; });
   document.querySelectorAll("[data-i]").forEach(b => { b.onclick = () => invView(b.dataset.i); });
   document.querySelectorAll("[data-p]").forEach(b => { b.onclick = () => payView(b.dataset.p); });
+}
+/* Bilan du mois : ce qui a été facturé et encaissé pendant un mois, et le reste dû à la fin du mois. */
+function bilanData(m) {
+  const sup = tab === "fournisseur", kind = sup ? "fournisseur" : "client";
+  const cl = S.clients.filter(c => (c.kind || "client") === kind), end = m + "-31";
+  const rows = cl.map(c => {
+    const iv = S.invoices.filter(i => i.cid === c.id), py = S.payments.filter(x => x.cid === c.id);
+    const im = iv.filter(i => i.date.startsWith(m)), pm = py.filter(x => x.date.startsWith(m));
+    const f = im.reduce((a, i) => a + tot(i), 0), e = pm.reduce((a, x) => a + x.amt, 0);
+    const r = Math.max(0, iv.filter(i => i.date <= end).reduce((a, i) => a + tot(i), 0) - py.filter(x => x.date <= end).reduce((a, x) => a + x.amt, 0));
+    return { c, f, e, r, ni: im.length, np: pm.length };
+  }).filter(x => x.f || x.e || x.r).sort((a, b) => (b.e - a.e) || (b.f - a.f) || a.c.name.localeCompare(b.c.name, "fr"));
+  const T = rows.reduce((a, x) => ({ f: a.f + x.f, e: a.e + x.e, r: a.r + x.r, ni: a.ni + x.ni, np: a.np + x.np }), { f: 0, e: 0, r: 0, ni: 0, np: 0 });
+  return { sup, rows, T };
+}
+const moisNom = m => { const t = new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+function bilanView(m) {
+  const sup = tab === "fournisseur", kind = sup ? "fournisseur" : "client", ids = new Set(S.clients.filter(c => (c.kind || "client") === kind).map(c => c.id));
+  const now = today().slice(0, 7);
+  const ms = [...new Set(S.invoices.filter(i => ids.has(i.cid)).map(i => i.date.slice(0, 7)).concat(S.payments.filter(x => ids.has(x.cid)).map(x => x.date.slice(0, 7))).concat([now]))].filter(x => x <= now).sort().reverse();
+  m = m || now;
+  const { rows, T } = bilanData(m), fin = m === now ? "aujourd'hui" : "le " + fd(m + "-" + String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()));
+  const li = rows.map(x => `<div class="item" style="cursor:default;display:block"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b>${esc(x.c.name)}</b><span class="amt ${x.r ? "c-o" : ""}">${x.r ? mfmt(x.r) : '<span class="tag ok">À jour</span>'}</span></div><div class="mut" style="font-size:14px;margin-top:4px"><span style="white-space:nowrap">${sup ? "Acheté" : "Facturé"} ${mfmt(x.f)}</span> · <span style="white-space:nowrap">${sup ? "Payé" : "Encaissé"} ${mfmt(x.e)}</span></div></div>`).join("");
+  dlgOpen(`<h2>Bilan du mois</h2>
+  <label for="bmm">Mois</label><select id="bmm">${ms.map(x => `<option value="${x}"${x === m ? " selected" : ""}>${moisNom(x)}</option>`).join("")}</select>
+  <div class="hero" style="margin-top:12px"><div class="rows">
+    <div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(T.f)}</b></div>
+    <div><span>${sup ? "Payé" : "Encaissé"}</span><b>${mfmt(T.e)}</b></div>
+    <div><span>Reste dû</span><b>${mfmt(T.r)}</b></div></div>
+    <p style="margin:8px 2px 0;font-size:13px;opacity:.85">${T.ni} facture${T.ni > 1 ? "s" : ""} et ${T.np} paiement${T.np > 1 ? "s" : ""} dans le mois · reste dû ${fin}</p></div>
+  <h3 style="margin:16px 0 6px">${sup ? "Par fournisseur" : "Par client"} (${rows.length})</h3>
+  ${li || '<p class="mut">Rien ce mois-ci.</p>'}
+  <div class="acts" style="margin-top:14px"><button class="p" id="bmx">Télécharger pour Excel</button><button id="bmf">Fermer</button></div>
+  <p class="mut" style="font-size:13px">Le fichier s'ouvre dans Excel ou Google Sheets. Le reste dû ne compte pas les avances.</p>`);
+  $("#bmm").onchange = e => bilanView(e.target.value);
+  $("#bmf").onclick = () => dlgClose();
+  $("#bmx").onclick = () => {
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"', n = v => Math.round(v);
+    const L = [[sup ? "Fournisseur" : "Client", sup ? "Acheté ce mois" : "Facturé ce mois", sup ? "Payé ce mois" : "Encaissé ce mois", "Reste dû fin de mois", "Factures", "Paiements"].map(q).join(";")]
+      .concat(rows.map(x => [q(x.c.name), n(x.f), n(x.e), n(x.r), x.ni, x.np].join(";")))
+      .concat([[q("TOTAL"), n(T.f), n(T.e), n(T.r), T.ni, T.np].join(";")]);
+    saveFile(new File(["﻿" + L.join("\r\n")], `bilan-${sup ? "fournisseurs" : "clients"}-${m}.csv`, { type: "text/csv" }));
+  };
 }
 function dlgOpen(h) { const d = $("#dlg"); d.innerHTML = h; addEyes(d); if (!d.open) d.showModal(); return d; }
 function addEyes(root) {
