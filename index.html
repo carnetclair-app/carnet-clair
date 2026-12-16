@@ -1,0 +1,1833 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Liste blanche : sites que l'application a le droit de contacter (relecture de sécurité, étape 4). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c45">
+<meta name="carnet-clair-version" content="2026-12-16">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet Clair">
+<meta name="robots" content="noindex">
+<title>Carnet Clair</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f4ef;--card:#fff;--ink:#17231f;--mut:#66726d;--line:#dcdcd2;--g:#0f4c45;--gt:#e3efe9;--o:#b9770e;--ot:#f8ecd3;--r:#b3372b;--rt:#f7e0dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#121a17;--card:#1a2420;--ink:#e9efe9;--mut:#9aa8a1;--line:#2c3a35;--g:#6fd0bd;--gt:#1b3a34;--o:#e3a64a;--ot:#3a2e14;--r:#f08a7d;--rt:#3d1f1b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:42px}
+button.p{background:var(--g);color:var(--bg);border-color:var(--g);font-weight:600}
+button.d{color:var(--r)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+input,select,textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px;min-height:44px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.hero{background:var(--g);color:var(--bg);border-radius:18px;padding:20px;margin-bottom:14px}
+.hero small{opacity:.8}
+.hero .big{overflow-wrap:anywhere;font-size:clamp(30px,9vw,46px);font-weight:800;line-height:1.1;margin:2px 0 10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.row3 div{background:rgba(255,255,255,.12);border-radius:10px;padding:8px 10px;font-size:13px}
+.row3 b{display:block;font-size:15px}
+.bar{display:flex;gap:8px;margin:12px 0}
+.list{display:grid;gap:8px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;text-align:left}
+.amt{font-weight:800;white-space:nowrap}
+.c-o,.mut.c-o{color:var(--o)}.c-r,.mut.c-r{color:var(--r)}.c-g{color:var(--g)}
+.row3 div.alert{background:var(--rt);color:var(--r)}.row3 div.plus{background:var(--gt);color:var(--g)}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:2px 9px;font-weight:600}
+.ok{background:var(--gt);color:var(--g)}.wait{background:var(--ot);color:var(--o)}.late{background:var(--rt);color:var(--r)}.tgoff{background:var(--line);color:var(--ink)}
+.mut{color:var(--mut);font-size:14px}
+.sec{margin:20px 0 8px;display:flex;justify-content:space-between;align-items:center}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);width:min(520px,94vw);padding:18px;max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ln{display:grid;grid-template-columns:minmax(0,1.3fr) 56px minmax(0,1fr);gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}.ln input{min-width:0;padding-left:8px;padding-right:8px}
+.qs{display:flex;align-items:stretch}.qs input{text-align:center;min-width:0;padding-left:2px;padding-right:2px}
+.ln input.miss{border-color:var(--r);box-shadow:0 0 0 2px var(--rt)}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tarifs{display:grid;gap:8px;margin:12px 0}.tarifs div{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.tarifs span{font-weight:800;text-align:right}.tarifs small{display:block;font-weight:500;color:var(--mut);font-size:13px}.tarifs .best{border:2px solid var(--g)}.tarifs .best b:after{content:'★ meilleur prix';display:block;color:var(--g);font-size:12px;font-weight:600}
+.steps{margin:12px 0;padding-left:22px}.steps li{margin:8px 0}.steps button{min-height:34px;padding:4px 10px;margin-top:4px;font-size:14px}
+.total{background:var(--gt);color:var(--g);border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700}.total b{font-size:22px;display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
+td:last-child,th:last-child{text-align:right}
+.wrap{overflow-x:auto}
+.pw{position:relative}.pw input{padding-right:104px}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:34px;padding:4px 10px;font-size:14px}
+.hero .hz{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hero .hide{background:rgba(255,255,255,.18);color:inherit;border:none;min-height:34px;padding:4px 12px;font-size:14px;border-radius:99px}
+.lk{color:var(--g);font-weight:600;text-decoration:underline}
+.rows{background:rgba(255,255,255,.14);border-radius:12px;padding:2px 12px;margin-top:6px}
+.rows>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;padding:9px 0;border-bottom:1px solid rgba(127,127,127,.25)}.rows>div:last-child{border-bottom:none}
+.rows b{font-size:17px;white-space:nowrap;margin-left:auto}.rows .red.nb{cursor:default}.rows .pv{cursor:pointer}.rows .op{border-bottom:none;padding-bottom:4px}.rows .sub{font-size:14px;opacity:.85;padding:2px 0 6px 14px;border-bottom:none}.rows .sub b{font-size:14px}.rows .sub:has(+ div:not(.sub)){border-bottom:1px solid rgba(127,127,127,.25);padding-bottom:9px}.rows .red{background:var(--rt);color:var(--r);margin:4px -8px;padding:9px 8px;border-radius:9px;border-bottom:none;cursor:pointer}
+.qa{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 4px}.qa button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;font-size:14px;line-height:1.2}
+.qa svg{width:24px;height:24px;fill:none;stroke:var(--g);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.qa button:disabled{opacity:.45}
+.lnk{display:flex;justify-content:space-between;align-items:center;width:100%;border:none;background:none;padding:6px 2px;min-height:0;color:var(--mut);font-size:14px}.lnk b{color:var(--ink)}
+.srch{margin:0 0 10px}
+[hidden]{display:none!important}
+.chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
+.chk input{width:auto;min-height:0;margin-top:4px}
+@media print{body>*:not(dialog){display:none!important}body *{visibility:hidden}#inv,#inv *{visibility:visible}dialog{position:static!important;inset:auto!important;margin:0!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0!important;width:100%!important;max-width:none!important;padding:0!important;background:#fff!important;transform:none!important}dialog::backdrop{display:none}#inv{position:static;width:100%;color:#000}#inv .wrap{overflow:visible!important}#inv table{page-break-inside:auto}#inv tr{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<main id="app"><p class="mut">Chargement…</p></main>
+<dialog id="dlg"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous"></script>
+<script>
+"use strict";
+/* ====== CONFIGURATION : remplacez ces deux lignes (voir GUIDE.md) ====== */
+const SUPABASE_URL = "https://mphphohljjpqjwnrpuld.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Jz2Kt1WlETaj8tSbzbom0w_yZ5SEB-J";
+/* ======================================================================= */
+
+let sb = null, user = null, sub = null, isAdm = false, cid = null, cfgS = "", tab = "client";
+let recovering = /type=recovery/.test(location.hash);
+let locked = false, hiddenAt = 0, mfaPending = false;
+/* Lien de confirmation ou de réinitialisation expiré : Supabase revient avec #error_code=… dans l'adresse. */
+let authMsg = "";
+(function () {
+  const h = new URLSearchParams(location.hash.replace(/^#/, "") || location.search.replace(/^\?/, ""));
+  const code = h.get("error_code") || (h.get("error") ? "x" : "");
+  if (!code) return;
+  authMsg = code === "otp_expired"
+    ? "Ce lien a expiré ou a déjà servi. Entrez votre e-mail et votre mot de passe, puis « Se connecter » : si le compte n'est pas encore confirmé, vous pourrez recevoir un nouveau lien."
+    : "Ce lien n'est pas valide. Connectez-vous, ou demandez un nouveau lien.";
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+})();
+const authErr = msg => {
+  const t = String(msg || "");
+  if (/invalid login credentials/i.test(t)) return "E-mail ou mot de passe incorrect.";
+  if (/email not confirmed/i.test(t)) return "Adresse e-mail pas encore confirmée. Ouvrez le dernier e-mail « Confirmez votre adresse » reçu, ou demandez-en un nouveau ci-dessous.";
+  if (/already registered/i.test(t)) return "Un compte existe déjà avec cette adresse : utilisez « Se connecter ».";
+  if (/rate limit|too many/i.test(t)) return "Trop de tentatives. Patientez quelques minutes, puis réessayez.";
+  return "Échec : " + t;
+};
+let hideAmt = false; try { hideAmt = localStorage.getItem("cc_hide_amounts") === "1"; } catch (e) {}
+const mfmt = n => hideAmt ? "•••••• " + S.cur : fmt(n);
+let S = { clients: [], invoices: [], payments: [], cur: "GNF", shop: "", trash: { invoices: [], payments: [] }, counters: {} };
+let syn = { clients: {}, invoices: {}, payments: {} };
+const $ = s => document.querySelector(s);
+const app = h => { $("#app").innerHTML = h; addEyes($("#app")); };
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => new Date().toISOString().slice(0, 10);
+const fd = d => d ? d.split("-").reverse().join("/") : "";
+/* Messages d'erreur en français clair, au lieu de « TypeError: Failed to fetch ». « coupure » remplace le message réseau quand l'opération a peut-être abouti quand même. */
+function errTxt(e, coupure) {
+  const m = String((e && (e.message || e.error_description || e.msg)) || e || "");
+  if (/failed to fetch|networkerror|load failed|network request failed|timeout|délai dépassé|err_internet|aborted|fetch/i.test(m))
+    return coupure || "Pas de connexion Internet : l'opération n'a pas pu se faire. Vérifiez le réseau, puis réessayez.";
+  if (/jwt|session|not authenticated|invalid claim|refresh token/i.test(m)) return "Votre connexion à Carnet Clair a expiré. Fermez et rouvrez l'application, puis réessayez.";
+  if (/permission denied|42501|row-level security|accès refusé/i.test(m)) return "Cette action n'est pas autorisée pour ce compte. Si c'est une erreur, écrivez au +224 628 50 23 01.";
+  return "Une erreur s'est produite : l'opération n'a peut-être pas abouti. Réessayez ; si le problème revient, envoyez une capture de ce message au +224 628 50 23 01. (Détail : " + m + ")";
+}
+const fmt = n => Math.round(n).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ") + " " + S.cur;
+const tot = i => i.items.reduce((a, l) => a + l.q * l.p, 0);
+/* Livraison : chaque article garde ses livraisons dans l.lv = [{ t: date, q: quantité }]. */
+const livre = l => (Array.isArray(l.lv) ? l.lv : []).reduce((a, x) => a + (Number(x.q) || 0), 0);
+const aLivrer = i => i.items.reduce((a, l) => a + Math.max(0, l.q - livre(l)), 0);
+const blOn = () => !!(S.opts && S.opts.bl);
+const uuid = () => crypto.randomUUID();
+/* Devise : lettres ou symbole seulement (jamais de chiffres, sinon « 650000 » s'affiche après chaque montant). */
+const cleanCur = c => String(c == null ? "" : c).replace(/[^A-Za-z\u00C0-\u024F\u0600-\u06FF .$€£-]/g, "").replace(/[\u0660-\u0669\u06F0-\u06F9]/g, "").trim().slice(0, 8) || "GNF";
+
+/* ---------- Abonnement ---------- */
+function subInfo() {
+  if (!sub) return { ok: true, text: "", cls: "ok" };
+  const t = Date.parse(sub.trial_ends), p = sub.paid_until ? Date.parse(sub.paid_until) : 0, g = sub.grace_until ? Date.parse(sub.grace_until) : 0;
+  const end = Math.max(t, p, g), days = Math.ceil((end - Date.now()) / 864e5);
+  if (end < Date.now()) return { ok: false, text: "Abonnement expiré : lecture seule. Touchez « S'abonner » pour continuer.", cls: "late" };
+  /* Délai de paiement de 7 jours accordé par l'administrateur (une seule fois). */
+  if (g > Math.max(t, p)) return { ok: true, text: "Délai de paiement jusqu'au " + fd(new Date(g).toISOString().slice(0, 10)) + " (" + days + " j) : touchez « S'abonner » pour payer et garder l'accès.", cls: "wait" };
+  return { ok: true, text: (p >= t ? "Abonnement actif jusqu'au " : "Essai gratuit jusqu'au ") + fd(new Date(end).toISOString().slice(0, 10)) + " (" + days + " j)", cls: days <= 7 ? "wait" : "ok" };
+}
+const active = () => subInfo().ok;
+/* Tarifs : 1 mois 30 000 ; 2, 3 ou 6 mois à 25 000 par mois ; 1 an 250 000. Paiement Orange Money, activé à la main par l'administrateur. */
+const OM_NUM = "629 40 40 04", WA_ADMIN = "224628502301", GRACE_DAYS = 7;
+const PLANS = [{ id: "1", label: "1 mois", months: 1, price: 30000, days: 30 }];
+[2, 3, 6].forEach(n => PLANS.push({ id: String(n), label: n + " mois", months: n, price: 25000 * n, days: 30 * n }));
+PLANS.push({ id: "12", label: "1 an", months: 12, price: 250000, days: 365 });
+/* Tarif « testeur fondateur » (abonnés avant le 15/12/2026, valable 12 mois) : seulement dans l'administration, pour que le message de confirmation donne le bon montant. */
+const FOUNDER = [{ id: "f1", label: "1 mois, tarif fondateur", months: 1, price: 20000, days: 30 }, { id: "f12", label: "1 an, tarif fondateur", months: 12, price: 200000, days: 365 }];
+const gnf = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " GNF";
+const planSave = p => p.months * 30000 - p.price;
+function aboView() {
+  const si = subInfo();
+  const opts = PLANS.map(p => `<option value="${p.id}"${p.months === 12 ? " selected" : ""}>${p.label} : ${gnf(p.price)}</option>`).join("");
+  dlgOpen(`<h2>S'abonner à Carnet Clair</h2>
+  ${si.text ? `<p style="margin:8px 0 0"><span class="tag ${si.cls}">${esc(si.text)}</span></p>` : ""}
+  <div class="tarifs">
+    <div><b>1 mois</b><span>${gnf(30000)}</span></div>
+    <div><b>2 à 6 mois</b><span>${gnf(25000)}<small>par mois</small></span></div>
+    <div class="best"><b>1 an</b><span>${gnf(250000)}<small>soit ${gnf(250000 / 12)} par mois</small></span></div>
+  </div>
+  <label for="ab">Votre formule</label><select id="ab">${opts}</select>
+  <div class="total" id="abt"></div>
+  <ol class="steps">
+    <li>Envoyez le montant par <b>Orange Money</b> au <b>${OM_NUM}</b>.<br><button id="abc">Copier le numéro</button></li>
+    <li>Dans le motif du transfert, écrivez votre e-mail :<br><b>${esc(user.email)}</b></li>
+    <li>Envoyez la capture du paiement par WhatsApp avec le bouton ci-dessous.</li>
+  </ol>
+  <p class="mut">Votre abonnement est activé dès que le paiement est vérifié, en général le jour même. Vos données restent intactes pendant l'attente.</p>
+  <div class="acts"><button class="p" id="abw">📲 Envoyer la capture sur WhatsApp</button><button id="no">Fermer</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  const cur = () => PLANS.find(p => p.id === $("#ab").value) || PLANS[0];
+  const upd = () => { const p = cur(), e = planSave(p); $("#abt").innerHTML = `À payer : <b>${gnf(p.price)}</b>${p.label} d'accès${e > 0 ? " · vous économisez " + gnf(e) : ""}`; };
+  $("#ab").onchange = upd; upd();
+  $("#no").onclick = dlgClose;
+  $("#abc").onclick = () => { try { navigator.clipboard.writeText(OM_NUM.replace(/\s/g, "")); $("#abc").textContent = "Numéro copié"; } catch (e) {} };
+  $("#abw").onclick = () => { const p = cur(), t = `Bonjour, je viens de payer ${gnf(p.price)} par Orange Money pour Carnet Clair (${p.label}). Mon e-mail : ${user.email}. Voici la capture du paiement :`;
+    const a = document.createElement("a"); a.href = "https://wa.me/" + WA_ADMIN + "?text=" + encodeURIComponent(t); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
+
+/* ---------- Calculs ---------- */
+function calc(id) {
+  const byNo = (a, b) => String(a.no).localeCompare(String(b.no), "fr", { numeric: true });
+  const inv = S.invoices.filter(i => i.cid === id).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : byNo(a, b));
+  /* Les paiements soldent d'abord la facture dont l'échéance est la plus ancienne (sans échéance : sa date), puis par date, puis par numéro. */
+  const ord = inv.slice().sort((a, b) => { const ea = a.due || a.date, eb = b.due || b.date; return ea < eb ? -1 : ea > eb ? 1 : a.date < b.date ? -1 : a.date > b.date ? 1 : byNo(a, b); });
+  let pool = S.payments.filter(p => p.cid === id).reduce((a, p) => a + p.amt, 0);
+  const paidAll = pool; let billed = 0, due = 0, late = 0;
+  ord.forEach(i => {
+    i.total = tot(i); i.paid = Math.min(i.total, pool); pool -= i.paid; i.rest = i.total - i.paid;
+    const over = i.rest > 0 && i.due && i.due < today();
+    i.st = i.rest === 0 ? ["Payée", "ok"] : over ? ["En retard", "late"] : i.paid > 0 ? ["Partielle", "wait"] : ["À payer", "wait"];
+    billed += i.total; due += i.rest; if (over) late += i.rest;
+  });
+  return { inv, billed, paid: paidAll, due, late, credit: pool };
+}
+function all(kind) { const t = { b: 0, p: 0, d: 0, l: 0, c: 0 }; S.clients.filter(c => (c.kind || "client") === kind).forEach(c => { const x = calc(c.id); t.b += x.billed; t.p += x.paid; t.d += x.due; t.l += x.late; t.c += x.credit; }); return t; }
+function nextNo(kind) { const y = (kind === "fournisseur" ? "A" : "F") + new Date().getFullYear(), p = y + "-"; let max = +((S.counters || {})[y]) || 0; allInv().forEach(i => { if (String(i.no).indexOf(p) === 0) { const n = parseInt(String(i.no).slice(p.length), 10); if (n > max) max = n; } }); return p + String(max + 1).padStart(3, "0"); }
+function curKind() { const c = S.clients.find(c => c.id === cid); return c && c.kind === "fournisseur" ? "fournisseur" : "client"; }
+
+/* ---------- Base de données ---------- */
+function row(col, o) {
+  if (col === "clients") return { id: o.id, name: o.name, phone: o.phone || "", note: o.note || "", kind: o.kind || "client", share_token: o.share || null };
+  if (col === "invoices") return { id: o.id, client_id: o.cid, no: o.no, date: o.date, due: o.due || null, items: o.items, deleted_at: o.del || null };
+  return { id: o.id, client_id: o.cid, date: o.date, amt: o.amt, method: o.method, note: o.note || "", deleted_at: o.del || null };
+}
+/* Factures et paiements actifs + ceux de la corbeille (ils restent en base 30 jours, avec leur date de suppression). */
+const allOf = col => col === "clients" ? S.clients : S[col].concat((S.trash && S.trash[col]) || []);
+const allInv = () => allOf("invoices");
+function counters() {
+  const c = Object.assign({}, S.counters || {});
+  allInv().forEach(i => { const m = /^([FA]\d{4})-(\d+)$/.exec(String(i.no || "")); if (m && +m[2] > (+c[m[1]] || 0)) c[m[1]] = +m[2]; });
+  return c;
+}
+function resetSyn() { ["clients", "invoices", "payments"].forEach(c => { syn[c] = {}; allOf(c).forEach(o => { syn[c][o.id] = JSON.stringify(row(c, o)); }); }); }
+
+/* Réseau réellement utilisable ? (le téléphone peut afficher 4G sans que rien ne passe) */
+async function netOk() {
+  if (!navigator.onLine) return false;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 6000);
+  try { await fetch(SUPABASE_URL + "/auth/v1/health", { headers: { apikey: SUPABASE_KEY }, cache: "no-store", signal: c.signal }); return true; }
+  catch (e) { return false; } finally { clearTimeout(t); }
+}
+/* Formulaire ouvert sans réseau : avertissement permanent, enregistrement bloqué, rien n'est perdu tant que le formulaire reste ouvert. */
+function offShow(msg, isEdit) {
+  const ok = $("#ok"); if (!ok) return;
+  ok.disabled = true;
+  if (!$("#offw")) { const h = document.querySelector("#dlg h2") || $("#dlg").firstElementChild; if (h) h.insertAdjacentHTML("afterend", '<div id="offw" style="background:var(--rt);color:var(--r);border-radius:10px;padding:8px 10px;font-size:13px;font-weight:600;margin:8px 0">Sans internet : ' + msg + ". Gardez ce formulaire ouvert et appuyez sur « Réessayer » quand le réseau revient.</div>"); }
+  if (!$("#rty")) {
+    ok.insertAdjacentHTML("afterend", '<button id="rty">Réessayer</button>');
+    $("#rty").onclick = async () => {
+      const b = $("#rty"); b.disabled = true; b.textContent = "Vérification…";
+      let good = await netOk(); if (good && offline) { await refreshQuiet(); good = !offline; }
+      if (good) {
+        if (isEdit) { dlgClose(); alert("Le réseau est revenu. Rouvrez la modification pour l'enregistrer."); return; }
+        const w = $("#offw"); if (w) w.remove(); b.remove(); ok.disabled = false;
+      } else { b.disabled = false; b.textContent = "Réessayer"; }
+    };
+  }
+}
+let queue = Promise.resolve();
+function refreshQuiet() { forceOff = false; queue = queue.then(() => loadAll(false, true)).catch(() => {}); return queue; }
+function save() {
+  if (offline) { alert("Hors connexion : rien n'a été enregistré. Réessayez quand le réseau revient."); queue = queue.then(() => loadAll(true)).catch(() => {}); return queue; } queue = queue.then(doSave).catch(e => { alert(errTxt(e, "La connexion Internet a été coupée pendant l'enregistrement. Il est peut-être enregistré, peut-être pas : vérifiez dans la liste avant de recommencer, pour ne pas l'enregistrer deux fois.")); return loadAll(false); }); return queue; }
+/* Plusieurs téléphones sur le même compte : avant d'envoyer une nouvelle facture, on vérifie sur le serveur
+   que son numéro n'a pas déjà été donné par un autre téléphone ; sinon on lui donne le suivant libre. */
+async function fixNewNumbers() {
+  const fresh = S.invoices.filter(i => !syn.invoices[i.id] && /^([FA]\d{4})-(\d+)$/.test(String(i.no || "")));
+  if (!fresh.length) return [];
+  const [a, b] = await Promise.all([sb.from("invoices").select("id,no"), sb.from("profiles").select("counters").eq("user_id", user.id).maybeSingle()]);
+  if (a.error) throw a.error;
+  const srv = (b.data && b.data.counters) || {}, used = {}, top = Object.assign({}, srv), changed = [];
+  (a.data || []).forEach(r => { used[r.no] = r.id; const m = /^([FA]\d{4})-(\d+)$/.exec(String(r.no || "")); if (m && +m[2] > (+top[m[1]] || 0)) top[m[1]] = +m[2]; });
+  fresh.sort((x, y) => String(x.no).localeCompare(String(y.no), "fr", { numeric: true })).forEach(i => {
+    const m = /^([FA]\d{4})-(\d+)$/.exec(i.no), taken = (used[i.no] && used[i.no] !== i.id) || +m[2] <= (+srv[m[1]] || 0);
+    if (taken) { const old = i.no; top[m[1]] = (+top[m[1]] || 0) + 1; i.no = m[1] + "-" + String(top[m[1]]).padStart(3, "0"); changed.push(old + " → " + i.no); }
+    else if (+m[2] > (+top[m[1]] || 0)) top[m[1]] = +m[2];
+    used[i.no] = i.id;
+  });
+  S.counters = Object.assign({}, S.counters, top);
+  return changed;
+}
+async function doSave() {
+  if (!active()) { alert("Abonnement expiré : lecture seule. Abonnez-vous pour continuer à enregistrer."); await loadAll(false); aboView(); return; }
+  const renum = await fixNewNumbers();
+  for (const col of ["clients", "invoices", "payments"]) {
+    const up = [];
+    allOf(col).forEach(o => { const r = row(col, o); if (syn[col][o.id] !== JSON.stringify(r)) up.push(r); });
+    if (up.length) { const { error } = await sb.from(col).upsert(up); if (error) throw error; up.forEach(r => { syn[col][r.id] = JSON.stringify(r); }); }
+  }
+  for (const col of ["payments", "invoices", "clients"]) {
+    const del = Object.keys(syn[col]).filter(id => !allOf(col).some(o => o.id === id));
+    if (del.length) { const { error } = await sb.from(col).delete().in("id", del); if (error) throw error; del.forEach(id => { delete syn[col][id]; }); }
+  }
+  S.counters = counters();
+  /* Garder le plus grand compteur entre ce téléphone et le serveur (un autre téléphone a pu avancer). */
+  try { const pr = await sb.from("profiles").select("counters").eq("user_id", user.id).maybeSingle(); const sc = (pr.data && pr.data.counters) || {}; Object.keys(sc).forEach(k => { if ((+sc[k] || 0) > (+S.counters[k] || 0)) S.counters[k] = +sc[k]; }); } catch (e) {}
+  const c = JSON.stringify({ shop: S.shop, cur: S.cur, counters: S.counters, seal: S.seal || null, opts: S.opts || {} });
+  if (c !== cfgS) { const { error } = await sb.from("profiles").upsert({ user_id: user.id, shop: S.shop, cur: S.cur, counters: S.counters, seal: S.seal || null, opts: S.opts || {} }); if (error) throw error; cfgS = c; }
+  if (renum.length) { render(); alert("Un autre téléphone de ce compte a déjà utilisé ce numéro de facture. Nouveau numéro : " + renum.join(", ") + "."); }
+}
+
+/* Hors connexion : la dernière copie des données reste sur ce téléphone, pour consulter sans réseau (rien ne peut être modifié). */
+let offline = false, offAt = 0;
+const snapKey = () => "cc_snap_" + (user ? user.id : ""), lastUserKey = "cc_last_user";
+const netErr = e => !navigator.onLine || /fetch|network|load failed|timeout|délai/i.test(String((e && (e.message || (e.error && e.error.message))) || e || ""));
+function readSnap(uid) { try { const o = JSON.parse(localStorage.getItem("cc_snap_" + uid) || "null"); return o && Array.isArray(o.r) ? o : null; } catch (e) { return null; } }
+function forgetDevice() { try { const u = JSON.parse(localStorage.getItem(lastUserKey) || "null"); if (u) localStorage.removeItem("cc_snap_" + u.id); localStorage.removeItem(lastUserKey); } catch (e) {} }
+const whenTxt = t => { const d = new Date(t); return fd(d.toISOString().slice(0, 10)) + " à " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0"); };
+window.addEventListener("online", () => { if (user && offline) refreshQuiet(); });
+let lastSig = "";
+let forceOff = false, wdFired = false;
+/* Modèle du téléphone (ex. SM-A155F), visible seulement par l'administrateur. Chrome le donne à l'application si elle le demande. */
+let devNoted = false;
+async function noteDevice() {
+  if (devNoted || !sb || !user) return; devNoted = true;
+  try {
+    let id = localStorage.getItem("cc_dev_id"); if (!id) { id = uuid(); localStorage.setItem("cc_dev_id", id); }
+    const ua = navigator.userAgent || "", plat = /iphone|ipad/i.test(ua) ? "iPhone" : /android/i.test(ua) ? "Android" : "ordinateur";
+    let mdl = "";
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const h = await navigator.userAgentData.getHighEntropyValues(["model"]); mdl = String(h.model || "").trim(); }
+    await sb.rpc("note_device", { did: id, mdl, plat });
+  } catch (e) {}
+}
+function brandOf(m) {
+  const M = [[/^SM-/i, "Samsung"], [/^TECNO\b/i, "Tecno"], [/^Infinix\b/i, "Infinix"], [/^itel\b/i, "itel"], [/^(Redmi|POCO|Mi )/i, "Xiaomi"], [/^(M\d{4}[A-Z]|2\d{6,}[A-Z]*$)/, "Xiaomi"], [/^CPH\d/i, "Oppo"], [/^RMX\d/i, "Realme"], [/^(V\d{4}|vivo\b)/i, "Vivo"], [/^Pixel\b/i, "Google"], [/^Nokia\b/i, "Nokia"], [/^moto\b/i, "Motorola"]];
+  const f = M.find(x => x[0].test(m)); if (!f) return m;
+  return new RegExp("^" + f[1], "i").test(m) ? m : f[1] + " " + m;
+}
+async function loadAll(first, quiet) {
+  if (mfaPending) return; /* tant que le code Authenticator n'est pas validé, aucune donnée n'est chargée */
+  const useTO = !!(user && (first || offline) && readSnap(user.id));
+  let slowT = null;
+  if (first) {
+    app('<p class="mut">Chargement…</p>');
+    if (useTO) slowT = setTimeout(() => { const el = $("#app"); if (el && el.textContent.trim() === "Chargement…") app('<p class="mut">Chargement…</p><p class="mut" style="font-size:13px">Connexion lente. La dernière copie de vos données s\'affichera dans quelques secondes si le réseau ne répond pas.</p>'); }, 4000);
+  }
+  let r;
+  try {
+    const mk = () => Promise.all([
+      sb.from("clients").select("*"), sb.from("invoices").select("*"), sb.from("payments").select("*"),
+      sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle(),
+      sb.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+      sb.from("admins").select("user_id").eq("user_id", user.id).maybeSingle()
+    ]);
+    /* Sans réponse au bout de 10 secondes : on bascule sur la copie gardée sur le téléphone (consultation seulement). */
+    r = await (forceOff ? Promise.reject(new Error("délai dépassé")) : useTO ? Promise.race([mk(), new Promise((res, no) => setTimeout(() => no(new Error("délai dépassé")), 10000))]) : mk());
+  } catch (e) { r = [{ error: { message: String(e && e.message || e) } }]; }
+  if (slowT) clearTimeout(slowT);
+  let err = r.find(x => x.error);
+  const wasOff = offline;
+  if (err && netErr(err.error)) {
+    /* Pas de réseau : on montre la dernière copie gardée sur ce téléphone, en lecture seule. */
+    if (offline && !first) { render(); return; }
+    const snap = readSnap(user.id);
+    if (snap) { r = snap.r; err = null; offline = true; offAt = snap.t; }
+    else if (first) { app(`<div class="top"><h1>Carnet Clair</h1></div><div class="empty">Pas de connexion Internet, et aucune donnée n'est encore gardée sur ce téléphone. Reconnectez-vous au réseau une première fois.</div><div class="acts"><button class="p" id="rt">Réessayer</button></div>`); $("#rt").onclick = () => loadAll(true); return; }
+    else return;
+  } else if (!err) {
+    offline = false; noteDevice();
+    try { localStorage.setItem(snapKey(), JSON.stringify({ t: Date.now(), r: r.map(x => ({ data: x.data })) })); localStorage.setItem(lastUserKey, JSON.stringify({ id: user.id, email: user.email })); } catch (e) {}
+  }
+  if (err) { app(`<div class="empty">${esc(errTxt(err.error))}</div><div class="acts"><button id="rt">Réessayer</button><button id="lo">Se déconnecter</button></div>`); $("#rt").onclick = () => loadAll(true); $("#lo").onclick = () => sb.auth.signOut(); return; }
+  S.clients = r[0].data.map(x => ({ id: x.id, name: x.name, phone: x.phone, note: x.note, kind: x.kind || "client", share: x.share_token || null }));
+  const invs = r[1].data.map(x => ({ id: x.id, cid: x.client_id, no: x.no, date: x.date, due: x.due || "", items: x.items, del: x.deleted_at || null }));
+  const pays = r[2].data.map(x => ({ id: x.id, cid: x.client_id, date: x.date, amt: Number(x.amt), method: x.method, note: x.note || "", del: x.deleted_at || null }));
+  S.invoices = invs.filter(x => !x.del); S.payments = pays.filter(x => !x.del);
+  S.trash = { invoices: invs.filter(x => x.del), payments: pays.filter(x => x.del) };
+  const p = r[3].data; S.shop = p ? p.shop : ""; S.cur = p ? cleanCur(p.cur) : "GNF";
+  S.counters = p && p.counters && typeof p.counters === "object" ? p.counters : {}; S.seal = p && p.seal && typeof p.seal === "object" ? p.seal : null; S.opts = p && p.opts && typeof p.opts === "object" ? p.opts : {}; cfgS = JSON.stringify({ shop: S.shop, cur: S.cur, counters: S.counters, seal: S.seal, opts: S.opts });
+  sub = r[4].data; isAdm = !!r[5].data;
+  resetSyn();
+  if (cid && !S.clients.some(c => c.id === cid)) cid = null; /* client supprimé sur l'autre téléphone */
+  const sig = JSON.stringify([S.clients, S.invoices, S.payments, S.trash, S.shop, S.cur, sub]);
+  if (!(quiet && sig === lastSig && offline === wasOff)) render(); lastSig = sig;
+  /* Corbeille : ce qui y est depuis plus de 30 jours est supprimé pour de bon. */
+  const lim = Date.now() - 30 * 864e5, old = x => Date.parse(x.del) < lim;
+  if (!offline && active() && (S.trash.invoices.some(old) || S.trash.payments.some(old))) { S.trash.invoices = S.trash.invoices.filter(x => !old(x)); S.trash.payments = S.trash.payments.filter(x => !old(x)); save(); }
+}
+
+/* ---------- Connexion ---------- */
+function renderAuth(mode) {
+  mode = mode || "in";
+  app(`<div class="top"><h1>Carnet Clair</h1></div>
+  <div class="hero"><small>Suivez vos clients, vos factures et vos paiements</small><div class="big" style="font-size:24px">${mode === "in" ? "Connexion" : "Créer mon compte"}</div></div>
+  <label for="ae">E-mail</label><input id="ae" type="email" autocomplete="email" inputmode="email">
+  <label for="ap">${mode === "in" ? "Mot de passe" : "Mot de passe (8 caractères minimum, avec majuscule, minuscule et chiffre)"}</label><input id="ap" type="password" autocomplete="${mode === "in" ? "current-password" : "new-password"}">
+  ${mode === "up" ? '<label class="chk" style="margin-top:12px"><input type="checkbox" id="at"><span>J\'accepte les <a class="lk" href="./cgu.html" target="_blank" rel="noopener">conditions d\'utilisation et la politique de confidentialité</a>.</span></label>' : ""}
+  <p class="mut" id="am">${esc(authMsg)}</p>
+  <div class="acts" id="ars" style="display:none"><button id="arsb">Renvoyer l'e-mail de confirmation</button></div>
+  <div class="acts"><button class="p" id="ago">${mode === "in" ? "Se connecter" : "Créer mon compte"}</button><button id="asw">${mode === "in" ? "Créer un compte" : "J'ai déjà un compte"}</button></div>${mode === "in" ? '<p style="margin-top:12px"><button id="afg" style="border:none;background:none;text-decoration:underline;min-height:0;padding:6px 0">Mot de passe oublié ?</button></p>' : ""}`);
+  $("#asw").onclick = () => renderAuth(mode === "in" ? "up" : "in");
+  if ($("#afg")) $("#afg").onclick = () => renderReset();
+  $("#ago").onclick = async () => {
+    const email = $("#ae").value.trim(), password = $("#ap").value, m = $("#am");
+    const minLen = mode === "up" ? 8 : 6;
+    if (!email || password.length < minLen) { m.textContent = "Entrez un e-mail et un mot de passe de " + minLen + " caractères au moins."; return; }
+    if (mode === "up" && !$("#at").checked) { m.textContent = "Vous devez accepter les conditions pour continuer."; return; }
+    $("#ago").disabled = true; m.textContent = "Un instant…";
+    const res = mode === "in" ? await sb.auth.signInWithPassword({ email, password }) : await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+    $("#ago").disabled = false;
+    authMsg = "";
+    if (res.error) {
+      m.textContent = authErr(res.error.message);
+      if (/email not confirmed/i.test(res.error.message)) {
+        $("#ars").style.display = "";
+        $("#arsb").onclick = async () => {
+          $("#arsb").disabled = true; m.textContent = "Un instant…";
+          const r = await sb.auth.resend({ type: "signup", email, options: { emailRedirectTo: location.origin + location.pathname } });
+          $("#arsb").disabled = false;
+          m.textContent = r.error ? authErr(r.error.message) : "Nouvel e-mail envoyé. Ouvrez-le dans l'heure, et seulement le plus récent.";
+        };
+      }
+      return;
+    }
+    if (mode === "up" && !res.data.session) m.textContent = "Compte créé. Ouvrez l'e-mail « Confirmez votre adresse » dans l'heure qui suit (le plus récent s'il y en a plusieurs), puis connectez-vous.";
+  };
+}
+
+/* ---------- Écrans ---------- */
+function render() {
+  if (!user) return renderAuth();
+  if (locked) return renderLock();
+  const si = subInfo(); let h = "";
+  const offb = offline ? `<p style="margin:-6px 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag wait">Sans internet · vous pouvez consulter, pas enregistrer · données du ${whenTxt(offAt)}</span><button id="rtry" style="min-height:34px;padding:4px 12px">Réessayer</button></p>` : "";
+  const banner = offb + (si.text && si.cls !== "ok" ? `<p style="margin:-6px 0 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="tag ${si.cls}">${esc(si.text)}</span>${si.cls !== "ok" ? '<button class="p" id="abo" style="min-height:34px;padding:4px 12px">S\'abonner</button>' : ""}</p>` : "");
+  if (!cid) {
+    const sup = tab === "fournisseur", t = all(tab), list = S.clients.filter(c => (c.kind || "client") === tab);
+    const other = all(sup ? "client" : "fournisseur"), hasOther = S.clients.some(c => (c.kind || "client") === (sup ? "client" : "fournisseur"));
+    h += `<div class="top"><h1>Carnet Clair</h1><button id="bk">Réglages</button></div>${banner}`;
+    const lx = lastExport(), days = lx ? Math.floor((Date.now() - lx) / 864e5) : -1;
+    if (S.invoices.length + S.payments.length > 0 && (days < 0 || days >= 7))
+      h += `<p class="mut" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px"><span>${days < 0 ? "Aucune sauvegarde sur ce téléphone." : "Dernière sauvegarde il y a " + days + " jours."}</span><button id="bkx" style="min-height:32px;padding:4px 10px;font-size:14px">Sauvegarder</button></p>`;
+    h += `<div class="acts" style="margin:0 0 12px"><button id="tc" class="${sup ? "" : "p"}">Clients</button><button id="tf" class="${sup ? "p" : ""}">Fournisseurs</button></div>`;
+    /* Montants toujours complets, une ligne par montant (lisible même pour de très gros montants). */
+    h += `<div class="hero"><div class="hz"><small>${sup ? "Je dois à mes fournisseurs" : "On me doit"}</small><button class="hide" id="hm" aria-label="${hideAmt ? "Afficher les montants" : "Masquer les montants"}">${hideAmt ? "Afficher" : "Masquer"}</button></div><div class="big">${mfmt(t.d)}</div>
+      <div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(t.b)}</b></div>${t.c > 0 ? `<div class="pv${showPay ? " op" : ""}" id="pv" role="button"><span>Payé ${showPay ? "⌄" : "›"}</span><b>${mfmt(t.p - t.c)}</b></div>${showPay ? `<div class="sub"><span>+ ${sup ? "Avances versées" : "Avances reçues"}</span><b>${mfmt(t.c)}</b></div><div class="sub"><span>= Total ${sup ? "versé" : "reçu"}</span><b>${mfmt(t.p)}</b></div>` : ""}` : `<div><span>Payé</span><b>${mfmt(t.p)}</b></div>`}<div class="${t.l > 0 ? "red" : ""}"${t.l > 0 ? ' id="hl" role="button"' : ""}><span>En retard${t.l > 0 && !sup ? " ›" : ""}</span><b>${mfmt(t.l)}</b></div></div></div>`;
+    h += `<button class="lnk" id="bm"><span>🧰 Outils : bilan du mois, cachet, livraison</span><b>›</b></button>`;
+    if (hasOther && other.d > 0) h += `<button class="lnk" id="tog"><span>${sup ? "On me doit" : "Je dois à mes fournisseurs"}</span><b>${mfmt(other.d)} ›</b></button>`;
+    /* Raccourcis : on choisit d'abord le client (avec recherche). */
+    if (!sup) {
+      const ic = QIC;       const qb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${ic[k]}</svg>${txt}</button>`;
+      h += `<div class="qa">${qb("qf", "f", "Nouvelle<br>facture", offline)}${qb("qp", "p", "Encaisser un<br>paiement", offline)}${qb("qr", "r", "Relancer", false)}</div>`;
+      if (offline) h += `<p class="mut" style="margin:0;font-size:13px">Facture et paiement grisés : l'enregistrement n'est pas possible sans internet.</p>`;
+      /* À relancer : les clients en retard, avec depuis combien de jours. Le total est celui de « En retard ». */
+      const lateL = list.map(c => ({ c, x: calc(c.id) })).filter(o => o.x.late > 0).map(o => {
+        const old = o.x.inv.filter(i => i.rest > 0 && i.due && i.due < today()).map(i => i.due).sort()[0];
+        return Object.assign(o, { days: Math.max(1, Math.floor((Date.parse(today()) - Date.parse(old)) / 864e5)) });
+      }).sort((a, b) => b.x.late - a.x.late);
+      if (lateL.length) {
+        h += `<div class="sec" id="relsec"><h2 style="font-size:18px">À relancer · ${lateL.length} client${lateL.length > 1 ? "s" : ""}, ${mfmt(t.l)}</h2></div><div class="list">`;
+        lateL.forEach((o, k) => { h += `<button class="item" data-c="${o.c.id}"${k >= 5 && !showAllLate ? ' hidden' : ""}><span><b>${esc(o.c.name)}</b><br><span class="mut c-r">en retard depuis ${o.days} j</span></span><span class="amt c-r">${mfmt(o.x.late)}</span></button>`; });
+        h += `</div>`;
+        if (lateL.length > 5 && !showAllLate) h += `<button id="allate" style="margin-top:8px">Voir les ${lateL.length} clients en retard</button>`;
+      }
+    }
+    h += `<div class="sec"><h2 style="font-size:18px">${sup ? "Mes fournisseurs" : "Mes clients"}</h2></div>`;
+    h += `<div class="bar" style="margin-top:0"><button class="p" id="nc">${sup ? "Nouveau fournisseur" : "Nouveau client"}</button></div>`;
+    if (!list.length) h += `<div class="empty">${sup ? "Aucun fournisseur. Ajoutez un fournisseur, puis notez vos achats et vos paiements." : "Aucun client. Ajoutez votre premier client, puis créez sa première facture."}</div>`;
+    else {
+      if (list.length > 5) h += `<input id="q" class="srch" type="search" placeholder="${sup ? "Rechercher un fournisseur" : "Rechercher un client"} (nom ou téléphone)" aria-label="Rechercher">`;
+      h += `<div class="list" id="cl">`;
+      list.slice().sort((a, b) => calc(b.id).due - calc(a.id).due).forEach(c => {
+        const x = calc(c.id);
+        h += `<button class="item" data-c="${c.id}" data-n="${esc((c.name + " " + (c.phone || "")).toLowerCase())}"><span><b>${esc(c.name)}</b><br><span class="mut">${x.inv.length} ${sup ? "achat(s)" : "facture(s)"}${x.late ? ' · <span class="tag late">En retard</span>' : x.credit ? ' · <span class="tag ok">Avance</span>' : ""}</span></span><span class="amt ${x.late ? "c-r" : x.due ? "c-o" : ""}"${!x.due && x.credit ? ' style="color:var(--g)"' : ""}>${x.due ? mfmt(x.due) : x.credit ? "+ " + mfmt(x.credit) : '<span class="tag ok">À jour</span>'}</span></button>`;
+      });
+      h += `</div><p class="mut" id="qn" hidden>Aucun résultat.</p>`;
+    }
+  } else {
+    const c = S.clients.find(c => c.id === cid); if (!c) { cid = null; return render(); }
+    const x = calc(cid), sup = c.kind === "fournisseur";
+    h += `<div class="top"><button id="back">Retour</button><button id="ec">Modifier</button></div>${banner}`;
+    h += `<h1>${esc(c.name)}</h1><div class="mut">${esc(c.phone || "Pas de téléphone")}${c.note ? " · " + esc(c.note) : ""}</div>`;
+    h += `<div class="hero" style="margin-top:12px"><small>${sup ? "Reste à payer au fournisseur" : "Reste à payer"}</small><div class="big">${fmt(x.due)}</div><div class="rows"><div><span>${sup ? "Acheté" : "Facturé"}</span><b>${fmt(x.billed)}</b></div>${x.credit ? `<div class="pv${showPay ? " op" : ""}" id="pv" role="button"><span>Payé ${showPay ? "⌄" : "›"}</span><b>${fmt(x.paid)}</b></div>${showPay ? `<div class="sub"><span>dont avance</span><b>${fmt(x.credit)}</b></div>` : ""}` : `<div><span>Payé</span><b>${fmt(x.paid)}</b></div>`}<div class="${x.late > 0 ? "red nb" : ""}"><span>En retard</span><b>${fmt(x.late)}</b></div></div></div>`;
+    { const tb = (id, k, txt, dis) => `<button id="${id}"${dis ? " disabled" : ""}><svg viewBox="0 0 24 24">${QIC[k]}</svg>${txt}</button>`, rl = x.due && !sup;
+      const tiles = [tb("ni", "f", sup ? "Nouvel<br>achat" : "Nouvelle<br>facture", offline), tb("np", "p", sup ? "Enregistrer un<br>paiement" : "Encaisser un<br>paiement", offline), rl ? tb("rl", "r", "Relancer", false) : tb("sh", "s", "Partager<br>le relevé", false)];
+      h += `<div class="qa">${tiles.join("")}</div>${rl ? '<button id="sh" style="width:100%;margin-top:4px">Partager le relevé</button>' : ""}${offline ? '<p class="mut" style="margin:6px 0 0;font-size:13px">Facture et paiement grisés : l\'enregistrement n\'est pas possible sans internet.</p>' : ""}`; }
+    h += `<div class="sec"><h2>${sup ? "Achats" : "Factures"}</h2></div>`;
+    if (!x.inv.length) h += `<div class="empty">${sup ? "Aucun achat noté." : "Aucune facture pour ce client."}</div>`;
+    else {
+      h += `<div class="list">`;
+      x.inv.slice().reverse().forEach(i => {
+        h += `<button class="item" data-i="${i.id}"><span><b>${esc(i.no)}</b> <span class="tag ${i.st[1]}">${i.st[0]}</span>${blOn() && curKind() !== "fournisseur" && aLivrer(i) > 0 && livre0(i) ? ' <span class="tag wait">À livrer</span>' : ""}<br><span class="mut">${fd(i.date)}${i.due ? " · échéance " + fd(i.due) : ""}</span></span><span class="amt">${fmt(i.total)}${i.rest && i.paid ? `<br><span class="mut ${i.st[1] === "late" ? "c-r" : "c-o"}">reste ${fmt(i.rest)}</span>` : ""}</span></button>`;
+      });
+      h += `</div>`;
+    }
+    h += `<div class="sec"><h2>${sup ? "Paiements effectués" : "Paiements reçus"}</h2></div>`;
+    const ps = S.payments.filter(p => p.cid === cid).sort((a, b) => a.date < b.date ? 1 : -1);
+    if (!ps.length) h += `<div class="empty">Aucun paiement enregistré.</div>`;
+    else {
+      h += `<div class="list">`;
+      ps.forEach(p => { h += `<button class="item" data-p="${p.id}"><span><b>${fd(p.date)}</b><br><span class="mut">${esc(p.method)}${p.note ? " · " + esc(p.note) : ""}</span></span><span class="amt c-g">${fmt(p.amt)}</span></button>`; });
+      h += `</div>`;
+    }
+    h += `<p class="mut">Les paiements soldent d'abord la facture dont l'échéance est la plus proche ou déjà dépassée.</p>`;
+  }
+  app(h); bind();
+}
+let showAllLate = false, showPay = false;
+const QIC = { f: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', p: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>', r: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>', s: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.9l7.6-4.4M8.2 13.1l7.6 4.4"/>' };
+/* Raccourci de l'accueil : choisir le client (recherche par nom ou téléphone), puis ouvrir la facture, le paiement ou la relance. */
+function pickClient(act) {
+  const cl = S.clients.filter(c => (c.kind || "client") === "client").map(c => ({ c, x: calc(c.id) }))
+    .filter(o => act !== "r" || o.x.due > 0).sort((a, b) => act === "r" ? b.x.late - a.x.late || b.x.due - a.x.due : a.c.name.localeCompare(b.c.name, "fr"));
+  const title = act === "f" ? "Nouvelle facture : quel client ?" : act === "p" ? "Encaisser : quel client ?" : "Relancer : quel client ?";
+  const rows = cl.map(o => `<button class="item" data-pk="${o.c.id}" data-n="${esc((o.c.name + " " + (o.c.phone || "")).toLowerCase())}"><span><b>${esc(o.c.name)}</b>${o.c.phone ? `<br><span class="mut">${esc(o.c.phone)}</span>` : ""}</span><span class="amt ${o.x.late ? "c-r" : o.x.due ? "c-o" : ""}">${o.x.due ? mfmt(o.x.due) : ""}</span></button>`).join("");
+  dlgOpen(`<h2>${title}</h2>
+  ${cl.length > 5 ? '<input id="pq" type="search" placeholder="Tapez un nom ou un numéro" aria-label="Rechercher un client" style="margin:10px 0">' : ""}
+  <div class="list" id="pl" style="margin-top:10px;max-height:52vh;overflow:auto">${rows || `<div class="empty">${act === "r" ? "Aucun client ne vous doit d'argent." : "Aucun client pour l'instant."}</div>`}</div>
+  <p class="mut" id="pn" hidden>Aucun client trouvé.</p>
+  <div class="acts">${act !== "r" ? '<button id="pnew">+ Nouveau client</button>' : ""}<button id="no">Annuler</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#no").onclick = dlgClose;
+  if ($("#pnew")) $("#pnew").onclick = () => { tab = "client"; clientForm(null, "client"); };
+  if ($("#pq")) $("#pq").oninput = () => { const v = $("#pq").value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll("#pl [data-n]").forEach(b => { const ok = !v || b.dataset.n.indexOf(v) > -1; b.hidden = !ok; if (ok) n++; }); $("#pn").hidden = n > 0; };
+  document.querySelectorAll("[data-pk]").forEach(b => { b.onclick = () => { cid = b.dataset.pk; tab = "client"; render(); window.scrollTo(0, 0);
+    if (act === "f") invForm(); else if (act === "p") payForm(); else relance(); }; });
+}
+function on(s, f) { const e = $(s); if (e) e.onclick = f; }
+function bind() {
+  on("#abo", aboView);
+  on("#bm", () => toolsView());
+  on("#tog", () => { tab = tab === "fournisseur" ? "client" : "fournisseur"; render(); window.scrollTo(0, 0); });
+  on("#pv", () => { showPay = !showPay; render(); });
+  on("#hl", () => { const r = $("#relsec"); if (r) r.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  on("#allate", () => { showAllLate = true; render(); const r = $("#relsec"); if (r) r.scrollIntoView({ block: "start" }); });
+  on("#qf", () => pickClient("f")); on("#qp", () => pickClient("p")); on("#qr", () => pickClient("r"));
+  if ($("#q")) $("#q").oninput = () => { const v = $("#q").value.trim().toLowerCase(); let n = 0;
+    document.querySelectorAll("#cl [data-n]").forEach(b => { const ok = !v || b.dataset.n.indexOf(v) > -1; b.hidden = !ok; if (ok) n++; }); $("#qn").hidden = n > 0; };
+  on("#rtry", () => { forceOff = false; const b = $("#rtry"); if (b) { b.disabled = true; b.textContent = "Essai en cours…"; } refreshQuiet(); });
+  on("#nc", () => clientForm(null, tab)); on("#tc", () => { tab = "client"; render(); }); on("#hm", () => { hideAmt = !hideAmt; try { localStorage.setItem("cc_hide_amounts", hideAmt ? "1" : "0"); } catch (e) {} render(); }); on("#tf", () => { tab = "fournisseur"; render(); }); on("#ec", () => clientForm(cid)); on("#back", () => { cid = null; showPay = false; render(); });
+  on("#ni", () => invForm()); on("#np", () => payForm()); on("#rl", relance); on("#sh", shareStatement); on("#bk", settings); on("#bkx", exportJson);
+  document.querySelectorAll("[data-c]").forEach(b => { b.onclick = () => { cid = b.dataset.c; showPay = false; render(); window.scrollTo(0, 0); }; });
+  document.querySelectorAll("[data-i]").forEach(b => { b.onclick = () => invView(b.dataset.i); });
+  document.querySelectorAll("[data-p]").forEach(b => { b.onclick = () => payView(b.dataset.p); });
+}
+/* Bilan du mois : ce qui a été facturé et encaissé pendant un mois, et le reste dû à la fin du mois. */
+function bilanData(m) {
+  const sup = tab === "fournisseur", kind = sup ? "fournisseur" : "client";
+  const cl = S.clients.filter(c => (c.kind || "client") === kind), end = m + "-31";
+  const rows = cl.map(c => {
+    const iv = S.invoices.filter(i => i.cid === c.id), py = S.payments.filter(x => x.cid === c.id);
+    const im = iv.filter(i => i.date.startsWith(m)), pm = py.filter(x => x.date.startsWith(m));
+    const f = im.reduce((a, i) => a + tot(i), 0), e = pm.reduce((a, x) => a + x.amt, 0);
+    const r = Math.max(0, iv.filter(i => i.date <= end).reduce((a, i) => a + tot(i), 0) - py.filter(x => x.date <= end).reduce((a, x) => a + x.amt, 0));
+    return { c, f, e, r, ni: im.length, np: pm.length };
+  }).filter(x => x.f || x.e || x.r).sort((a, b) => (b.e - a.e) || (b.f - a.f) || a.c.name.localeCompare(b.c.name, "fr"));
+  const T = rows.reduce((a, x) => ({ f: a.f + x.f, e: a.e + x.e, r: a.r + x.r, ni: a.ni + x.ni, np: a.np + x.np }), { f: 0, e: 0, r: 0, ni: 0, np: 0 });
+  return { sup, rows, T };
+}
+const moisNom = m => { const t = new Date(m + "-15T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
+/* Petit fichier Excel (.xlsx) sans bibliothèque : zip « stocké » + XML. */
+function xlsxFile(title, head, body, total, name) {
+  const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const col = i => String.fromCharCode(65 + i);
+  /* styles : 0 normal, 1 titre, 2 en-tête, 3 texte gras ; montants 4-7 normaux, 8-11 gras (selon la taille du nombre) */
+  const nst = (v, b) => { const a = Math.abs(v); return (b ? 8 : 4) + (a < 1e3 ? 0 : a < 1e6 ? 1 : a < 1e9 ? 2 : 3); };
+  const cell = (r, i, v, s) => typeof v === "number"
+    ? `<c r="${col(i)}${r}" s="${s === undefined ? nst(v, false) : s}"><v>${v}</v></c>`
+    : `<c r="${col(i)}${r}" t="inlineStr"${s ? ` s="${s}"` : ""}><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
+  let r = 1, rows = `<row r="1">${cell(1, 0, title, 1)}</row>`;
+  r = 3; rows += `<row r="3">${head.map((h, i) => cell(3, i, h, 2)).join("")}</row>`;
+  body.forEach(b => { r++; rows += `<row r="${r}">${b.map((v, i) => cell(r, i, v, i >= b.length - 2 && typeof v === "number" ? 0 : undefined)).join("")}</row>`; });
+  r++; rows += `<row r="${r}">${total.map((v, i) => cell(r, i, v, typeof v === "number" ? (i >= total.length - 2 ? 3 : nst(v, true)) : 3)).join("")}</row>`;
+  const W = [30, 19, 19, 22, 12, 14].slice(0, head.length);
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows}</sheetData><pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+  const F = ['0', '#\\ ##0', '#\\ ###\\ ##0', '#\\ ###\\ ###\\ ##0'];
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="3">${F.slice(1).map((f, i) => `<numFmt numFmtId="${165 + i}" formatCode="${esc(f)}"/>`).join("")}</numFmts>
+<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD5F2EA"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>${[0, 1].map(b => [1, 165, 166, 167].map(id => `<xf numFmtId="${id}" fontId="${b}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`).join("")).join("")}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = {
+    "[Content_Types].xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
+    "_rels/.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    "xl/workbook.xml": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Bilan" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/_rels/workbook.xml.rels": `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    "xl/worksheets/sheet1.xml": sheet,
+    "xl/styles.xml": styles
+  };
+  const enc = new TextEncoder(), T = [];
+  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; T[n] = c >>> 0; }
+  const crc = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const parts = [], cen = []; let off = 0;
+  const h = (n, v) => { const a = new Uint8Array(n); for (let i = 0; i < n; i++) a[i] = (v / 2 ** (8 * i)) & 255; return a; };
+  for (const [nm, txt] of Object.entries(files)) {
+    const fn = enc.encode(nm), d = enc.encode(txt), c = crc(d), common = [h(2, 20), h(2, 0x0800), h(2, 0), h(2, 0), h(2, 0x21), h(4, c), h(4, d.length), h(4, d.length), h(2, fn.length), h(2, 0)];
+    const loc = [h(4, 0x04034b50), ...common, fn, d];
+    cen.push([h(4, 0x02014b50), h(2, 20), ...common, h(2, 0), h(2, 0), h(2, 0), h(4, 0), h(4, off), fn]);
+    parts.push(...loc); off += loc.reduce((s, a) => s + a.length, 0);
+  }
+  const cflat = cen.flat(), csize = cflat.reduce((s, a) => s + a.length, 0);
+  parts.push(...cflat, h(4, 0x06054b50), h(2, 0), h(2, 0), h(2, cen.length), h(2, cen.length), h(4, csize), h(4, off), h(2, 0));
+  return new File(parts, name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+function bilanView(m) {
+  const sup = tab === "fournisseur", kind = sup ? "fournisseur" : "client", ids = new Set(S.clients.filter(c => (c.kind || "client") === kind).map(c => c.id));
+  const now = today().slice(0, 7);
+  const ms = [...new Set(S.invoices.filter(i => ids.has(i.cid)).map(i => i.date.slice(0, 7)).concat(S.payments.filter(x => ids.has(x.cid)).map(x => x.date.slice(0, 7))).concat([now]))].filter(x => x <= now).sort().reverse();
+  m = m || now;
+  const { rows, T } = bilanData(m), fin = m === now ? "aujourd'hui" : "le " + fd(m + "-" + String(new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate()));
+  const li = rows.map(x => `<div class="item" style="cursor:default;display:block"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b>${esc(x.c.name)}</b><span class="amt ${x.r ? "c-o" : ""}">${x.r ? mfmt(x.r) : '<span class="tag ok">À jour</span>'}</span></div><div class="mut" style="font-size:14px;margin-top:4px"><span style="white-space:nowrap">${sup ? "Acheté" : "Facturé"} ${mfmt(x.f)}</span> · <span style="white-space:nowrap">${sup ? "Payé" : "Encaissé"} ${mfmt(x.e)}</span></div></div>`).join("");
+  dlgOpen(`<h2>Bilan du mois</h2>
+  <label for="bmm">Mois</label><select id="bmm">${ms.map(x => `<option value="${x}"${x === m ? " selected" : ""}>${moisNom(x)}</option>`).join("")}</select>
+  <div class="hero" style="margin-top:12px"><div class="rows">
+    <div><span>${sup ? "Acheté" : "Facturé"}</span><b>${mfmt(T.f)}</b></div>
+    <div><span>${sup ? "Payé" : "Encaissé"}</span><b>${mfmt(T.e)}</b></div>
+    <div><span>Reste dû</span><b>${mfmt(T.r)}</b></div></div>
+    <p style="margin:8px 2px 0;font-size:13px;opacity:.85">${T.ni} facture${T.ni > 1 ? "s" : ""} et ${T.np} paiement${T.np > 1 ? "s" : ""} dans le mois · reste dû ${fin}</p></div>
+  <h3 style="margin:16px 0 6px">${sup ? "Par fournisseur" : "Par client"} (${rows.length})</h3>
+  ${li || '<p class="mut">Rien ce mois-ci.</p>'}
+  <div class="acts" style="margin-top:14px"><button class="p" id="bmx">Télécharger pour Excel</button><button id="bmf">Fermer</button></div>
+  <p class="mut" style="font-size:13px">Le fichier s'ouvre dans Excel ou Google Sheets. Le reste dû ne compte pas les avances.</p>`);
+  $("#bmm").onchange = e => bilanView(e.target.value);
+  $("#bmf").onclick = () => dlgClose();
+  $("#bmx").onclick = () => {
+    const n = v => Math.round(v), head = [sup ? "Fournisseur" : "Client", sup ? "Acheté ce mois" : "Facturé ce mois", sup ? "Payé ce mois" : "Encaissé ce mois", "Reste dû fin de mois", "Factures", "Paiements"];
+    saveFile(xlsxFile((sup ? "Bilan fournisseurs · " : "Bilan clients · ") + moisNom(m), head,
+      rows.map(x => [x.c.name, n(x.f), n(x.e), n(x.r), x.ni, x.np]), ["TOTAL", n(T.f), n(T.e), n(T.r), T.ni, T.np],
+      `bilan-${sup ? "fournisseurs" : "clients"}-${m}.xlsx`));
+  };
+}
+function dlgOpen(h) { const d = $("#dlg"); d.innerHTML = h; addEyes(d); if (!d.open) d.showModal(); return d; }
+function addEyes(root) {
+  root.querySelectorAll('input[type="password"]').forEach(inp => {
+    if (inp.dataset.eye) return; inp.dataset.eye = "1";
+    const w = document.createElement("div"); w.className = "pw";
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "eye"; b.textContent = "Afficher";
+    b.setAttribute("aria-label", "Afficher le mot de passe");
+    b.onclick = () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; b.textContent = show ? "Masquer" : "Afficher"; b.setAttribute("aria-label", show ? "Masquer le mot de passe" : "Afficher le mot de passe"); inp.focus(); };
+    w.appendChild(b);
+  });
+}
+function dlgClose() { $("#dlg").close(); }
+
+function clientForm(id, kind) {
+  const c = id ? S.clients.find(c => c.id === id) : { name: "", phone: "", note: "" };
+  const sup = (id ? c.kind : kind) === "fournisseur";
+  dlgOpen(`<h2>${id ? (sup ? "Modifier le fournisseur" : "Modifier le client") : (sup ? "Nouveau fournisseur" : "Nouveau client")}</h2>
+  <label for="f1">Nom</label><input id="f1" maxlength="120" value="${esc(c.name)}">
+  <label for="f2">Téléphone (avec indicatif, ex. 224...)</label><input id="f2" inputmode="tel" maxlength="40" value="${esc(c.phone)}">
+  <label for="f3">Note</label><input id="f3" maxlength="500" value="${esc(c.note)}">
+  <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button>${id ? '<button class="d" id="del">Supprimer</button>' : ""}</div>`);
+  $("#no").onclick = dlgClose;
+  $("#ok").onclick = () => {
+    if ($("#ok").disabled) return;
+    const n = $("#f1").value.trim(); if (!n) { $("#f1").focus(); return; }
+    if (!id) {
+      const same = S.clients.find(x => (x.kind || "client") === (kind || "client") && x.name.trim().toLowerCase() === n.toLowerCase());
+      if (same && !confirm("« " + same.name + " » existe déjà dans votre liste. Créer quand même une deuxième fiche ?")) { dlgClose(); cid = same.id; render(); return; }
+    }
+    $("#ok").disabled = true;
+    if (id) { c.name = n; c.phone = $("#f2").value.trim(); c.note = $("#f3").value.trim(); }
+    else { const nc = { id: uuid(), name: n, phone: $("#f2").value.trim(), note: $("#f3").value.trim(), kind: kind || "client" }; S.clients.push(nc); cid = nc.id; }
+    dlgClose(); render(); save();
+  };
+  if (id) $("#del").onclick = () => {
+    if (confirm("Supprimer cette fiche avec ses factures et paiements ?")) {
+      S.clients = S.clients.filter(c => c.id !== id); S.invoices = S.invoices.filter(i => i.cid !== id); S.payments = S.payments.filter(p => p.cid !== id);
+      S.trash.invoices = S.trash.invoices.filter(i => i.cid !== id); S.trash.payments = S.trash.payments.filter(p => p.cid !== id);
+      cid = null; dlgClose(); render(); save();
+    }
+  };
+}
+const lineRow = l => `<div class="ln"><input list="artl" placeholder="Article" aria-label="Article" maxlength="200" value="${esc(l.d)}"><div class="qs"><input type="number" inputmode="decimal" min="0" placeholder="Qté" aria-label="Quantité" value="${Number(l.q) || ""}"></div><input type="number" inputmode="decimal" min="0" placeholder="Prix" aria-label="Prix unitaire" value="${Number(l.p) || ""}"></div>`;
+/* Articles déjà utilisés, appris des factures (ou des achats pour un fournisseur), avec le dernier prix.
+   Rien à régler : la liste se remplit toute seule au fil des factures. */
+function catalog(sup) {
+  const kind = {}; S.clients.forEach(c => { kind[c.id] = c.kind || "client"; });
+  const m = {};
+  S.invoices.filter(i => (kind[i.cid] === "fournisseur") === sup).slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0)
+    .forEach(i => (i.items || []).forEach(l => { const d = String(l.d || "").trim(), k = d.toLowerCase(); if (!k) return;
+      const e = m[k] || (m[k] = { d, p: 0, n: 0, last: "" }); if (+l.p > 0) e.p = +l.p; e.n++; e.last = i.date; e.d = d; }));
+  return Object.values(m).sort((a, b) => b.n - a.n || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0));
+}
+function invForm(id) {
+  const ex = id ? S.invoices.find(x => x.id === id) : null, sup = curKind() === "fournisseur";
+  const d30 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const title = ex ? (sup ? "Modifier l'achat " : "Modifier la facture ") + esc(ex.no) : (sup ? "Nouvel achat " : "Nouvelle facture ") + nextNo(curKind());
+  const lines = ex && ex.items.length ? ex.items.map(lineRow).join("") : lineRow({ d: "", q: 1, p: "" });
+  const cat = catalog(sup);
+  dlgOpen(`<h2>${title}</h2>
+  <div class="two"><div><label for="g1">Date</label><input type="date" id="g1" value="${ex ? ex.date : today()}"></div><div><label for="g2">Échéance</label><input type="date" id="g2" value="${ex ? (ex.due || "") : d30}"></div></div>
+  <label>Articles</label><datalist id="artl">${cat.map(a => `<option value="${esc(a.d)}">${a.p ? esc(fmt(a.p)) : ""}</option>`).join("")}</datalist><div id="ls">${lines}</div><button id="al">Ajouter une ligne</button>
+  <p class="c-o" id="alm" role="alert" style="display:none;margin:6px 0 0;font-size:14px">Remplissez d'abord la dernière ligne : article, quantité et prix.</p>
+  <p class="mut">${cat.length ? "Tapez les premières lettres d'un article déjà " + (sup ? "acheté" : "vendu") + " : choisissez-le, son dernier prix se met tout seul. " : ""}Pour retirer une ligne, videz son article ou mettez sa quantité à 0.</p>
+  <p class="amt" id="tt">Total : ${fmt(0)}</p>
+  <div class="acts"><button class="p" id="ok">${ex ? "Enregistrer les modifications" : (sup ? "Enregistrer l'achat" : "Créer la facture")}</button><button id="no">Annuler</button></div>`);
+  const sum = () => { let t = 0; document.querySelectorAll("#ls .ln").forEach(r => { const i = r.querySelectorAll("input"); t += (+i[1].value || 0) * (+i[2].value || 0); }); $("#tt").textContent = "Total : " + fmt(t); };
+  /* Toucher la quantité ou le prix sélectionne le chiffre : on tape directement le nouveau (ex. 150), sans effacer. */
+  $("#ls").addEventListener("focusin", e => { const t = e.target; if (t.type === "number") setTimeout(() => { try { t.select(); } catch (x) {} }, 0); });
+  /* Article choisi ou tapé : le dernier prix se met tout seul si le prix est vide. */
+  $("#ls").addEventListener("change", e => { const r = e.target.closest(".ln"); if (!r || e.target !== r.querySelector("input")) return;
+    const a = cat.find(x => x.d.toLowerCase() === e.target.value.trim().toLowerCase()), p = r.querySelectorAll("input")[2];
+    if (a) { e.target.value = a.d; if (!(+p.value > 0) && a.p) { p.value = a.p; p.classList.remove("miss"); sum(); } } });
+  sum(); $("#ls").oninput = e => { sum(); if (e.target.classList) e.target.classList.remove("miss"); if (!document.querySelector("#ls .miss")) $("#alm").style.display = "none"; };
+  /* Une nouvelle ligne seulement quand la dernière est complète (article, quantité > 0, prix > 0). */
+  $("#al").onclick = () => { const rows = document.querySelectorAll("#ls .ln"); if (rows.length >= 200) { alert("200 lignes au maximum par facture."); return; }
+    const last = rows[rows.length - 1]; if (last) { const i = last.querySelectorAll("input"), miss = [!i[0].value.trim(), !(+i[1].value > 0), !(+i[2].value > 0)];
+      if (miss.some(Boolean)) { i.forEach((el, k) => el.classList.toggle("miss", miss[k])); $("#alm").style.display = "block"; i[miss.indexOf(true)].focus(); return; } }
+    $("#alm").style.display = "none"; $("#ls").insertAdjacentHTML("beforeend", lineRow({ d: "", q: 1, p: "" })); $("#ls .ln:last-child input").focus(); }; $("#no").onclick = dlgClose;
+  if (offline) offShow("cette facture n'est pas enregistrée", !!ex);
+  $("#ok").onclick = async () => {
+    const items = [];
+    document.querySelectorAll("#ls .ln").forEach(r => { const i = r.querySelectorAll("input"), q = +i[1].value || 0, p = +i[2].value || 0; if (i[0].value.trim() && q > 0 && p > 0) items.push({ d: i[0].value.trim(), q, p }); });
+    if (!items.length) { alert("Ajoutez au moins un article avec quantité et prix."); return; }
+    if ($("#ok").disabled) return; $("#ok").disabled = true;
+    const date = $("#g1").value || today(), due = $("#g2").value;
+    if (due && due < date) { alert("L'échéance (" + fd(due) + ") est avant la date de la facture (" + fd(date) + "). Corrigez l'échéance : c'est la date limite de paiement, après la facture."); $("#ok").disabled = false; $("#g2").focus(); return; }
+    if (!(await netOk())) { offShow("cette facture n'est pas enregistrée", !!ex); return; }
+    if (ex) { /* Les livraisons déjà notées restent attachées à l'article du même nom. */
+      const old = {}; ex.items.forEach(l => { if (Array.isArray(l.lv) && l.lv.length) old[l.d.toLowerCase()] = (old[l.d.toLowerCase()] || []).concat(l.lv); });
+      items.forEach(l => { const k = l.d.toLowerCase(); if (old[k]) { l.lv = old[k]; delete old[k]; } });
+      Object.assign(ex, { date, due, items }); }
+    else S.invoices.push({ id: uuid(), cid, no: nextNo(curKind()), date, due, items });
+    dlgClose(); render(); save();
+  };
+}
+/* Texte d'une facture ou d'un reçu, lisible directement dans WhatsApp (*gras*).
+   Les noms en arabe (ou autre écriture de droite à gauche) sont isolés pour ne pas mélanger les chiffres de la ligne. */
+/* Montants du texte WhatsApp : espaces insécables, pour que WhatsApp ne les prenne pas pour des numéros de téléphone
+   et ne coupe pas « 13 875 000 GNF » en fin de ligne. */
+const tfmt = n => Math.round(n).toLocaleString("fr-FR").replace(/[\u202f\u00a0 ]/g, "\u202f") + "\u00a0" + S.cur;
+const iso = t => "\u2068" + String(t == null ? "" : t) + "\u2069", ltr = t => "\u200E" + t;
+function invText(i, c) {
+  const sup = c.kind === "fournisseur", L = [];
+  if (S.shop) L.push(ltr("*" + iso(S.shop) + "*"));
+  L.push((sup ? "Achat " : "Facture ") + i.no + " du " + fd(i.date));
+  if (i.due) L.push("Échéance : " + fd(i.due));
+  L.push((sup ? "Fournisseur : " : "Client : ") + iso(c.name), "");
+  i.items.forEach(l => L.push(ltr("• " + iso(l.d) + "\u200E : " + l.q + " × " + tfmt(l.p) + " = " + tfmt(l.q * l.p))));
+  L.push("", "*Total : " + tfmt(i.total) + "*");
+  if (i.paid > 0) L.push("Déjà payé : " + tfmt(i.paid));
+  L.push(i.rest > 0 ? "*Reste à payer : " + tfmt(i.rest) + "*" : "✅ Facture entièrement payée");
+  if (c.share) L.push("", "Votre relevé complet : " + location.origin + location.pathname + "#/r/" + c.share);
+  L.push("", "Merci de votre confiance.");
+  return L.join("\n");
+}
+function payText(p, c, x) {
+  const sup = c.kind === "fournisseur", L = [];
+  if (S.shop) L.push(ltr("*" + iso(S.shop) + "*"));
+  L.push((sup ? "Paiement au fournisseur du " : "Reçu de paiement du ") + fd(p.date), (sup ? "Fournisseur : " : "Client : ") + iso(c.name), "");
+  L.push("Montant " + (sup ? "payé" : "reçu") + " : *" + tfmt(p.amt) + "*", "Mode : " + p.method);
+  if (p.note) L.push("Note : " + iso(p.note));
+  L.push("", x.due > 0 ? "*Reste à payer : " + tfmt(x.due) + "*" : "✅ Compte soldé, plus rien à payer");
+  if (c.share) L.push("", "Votre relevé complet : " + location.origin + location.pathname + "#/r/" + c.share);
+  L.push("", "Merci !");
+  return L.join("\n");
+}
+function textSend(title, text, tel, key, label, back) {
+  dlgOpen(`<h2>${esc(title)}</h2><p class="mut">Le client lit tout directement dans WhatsApp, sans ouvrir de PDF. Vous pouvez modifier le texte avant l'envoi.</p>
+  <textarea id="m" rows="15">${esc(text)}</textarea>
+  <div class="acts">${tel ? '<button class="p" id="wa">📲 Envoyer par WhatsApp</button>' : ""}<button id="cp">Copier</button><button id="bk2">Retour</button></div>
+  ${tel ? "" : '<p class="mut">Ajoutez un numéro de téléphone à ce client pour envoyer directement. Sinon : Copier, puis collez dans WhatsApp.</p>'}`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#bk2").onclick = back;
+  $("#cp").onclick = () => { try { navigator.clipboard.writeText($("#m").value); $("#cp").textContent = "Copié"; } catch (e) { $("#m").select(); } };
+  if (tel) $("#wa").onclick = ev => { if (!armSend(ev.currentTarget, key, label, tel)) return; const a = document.createElement("a"); a.href = "https://wa.me/" + tel + "?text=" + encodeURIComponent($("#m").value); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
+function invView(id) {
+  const i = calc(cid).inv.find(i => i.id === id), c = S.clients.find(c => c.id === cid);
+  const rows = i.items.map(l => `<tr><td>${esc(l.d)}</td><td>${l.q} × ${fmt(l.p)}</td><td>${fmt(l.q * l.p)}</td></tr>`).join("");
+  dlgOpen(`<div id="inv"><h2>${curKind() === "fournisseur" ? "Achat" : "Facture"} ${esc(i.no)}</h2><p class="mut">${esc(S.shop)}<br>${curKind() === "fournisseur" ? "Fournisseur" : "Client"} : ${esc(c.name)}<br>Date : ${fd(i.date)}${i.due ? " · Échéance : " + fd(i.due) : ""}</p>
+  <div class="wrap"><table><tr><th>Article</th><th>Détail</th><th>Montant</th></tr>${rows}</table></div>
+  <p class="amt">Total : ${fmt(i.total)}<br>Payé : ${fmt(i.paid)}<br>Reste : <span class="${!i.rest ? "" : i.st[1] === "late" ? "c-r" : "c-o"}">${fmt(i.rest)}</span> <span class="tag ${i.st[1]}">${i.st[0]}</span></p></div>
+  ${blOn() && curKind() !== "fournisseur" ? livBlock(i) : ""}
+  <div class="acts"><button class="p" id="dl">Télécharger la facture PDF</button><button id="it">💬 Envoyer en texte (WhatsApp)</button><button id="iw">📲 Envoyer la facture PDF sur WhatsApp</button>${S.opts && S.opts.bl && curKind() !== "fournisseur" ? '<button id="bl">🚚 Bon de livraison PDF</button>' : ""}<button id="ed">Modifier</button><button id="pr">Imprimer</button><button id="no">Fermer</button><button class="d" id="del">Supprimer</button></div>`);
+  $("#no").onclick = dlgClose; $("#pr").onclick = () => window.print(); $("#ed").onclick = () => invForm(id);
+  if (blOn() && curKind() !== "fournisseur") livWire(i, c, id);
+  on("#bl", async () => { const d = await deliveryPdf(i, c); if (d) sharePdf(pdfFile(d, "bon-de-livraison-" + i.no + ".pdf"), `Bonjour ${c.name}, voici le bon de livraison de la facture ${i.no}${S.shop ? " (" + S.shop + ")" : ""}.`, (c.phone || "").replace(/\D/g, "")); });
+  const tel = (c.phone || "").replace(/\D/g, ""), fname = "facture-" + i.no + ".pdf";
+  $("#it").onclick = () => textSend((curKind() === "fournisseur" ? "Achat " : "Facture ") + i.no + " en texte", invText(i, c), tel, "invt:" + i.id, (c.kind === "fournisseur" ? "achat " : "facture ") + i.no + " en texte", () => invView(id));
+  $("#dl").onclick = async () => { const d = await invoicePdf(i, c); if (d) saveFile(pdfFile(d, fname)); };
+  $("#iw").onclick = async ev => { if (!armSend(ev.currentTarget, "inv:" + i.id, (c.kind === "fournisseur" ? "achat " : "facture ") + i.no + " (PDF)", tel)) return; const d = await invoicePdf(i, c); if (d) sharePdf(pdfFile(d, fname), `Bonjour ${c.name}, voici ${c.kind === "fournisseur" ? "le détail de l'achat " : "votre facture "}${i.no} de ${fmt(i.total)}${S.shop ? " (" + S.shop + ")" : ""}.`, tel); };
+  $("#del").onclick = () => { if (confirm("Mettre cette facture à la corbeille ?\n\nVous pourrez la récupérer pendant 30 jours : Réglages, puis Corbeille.")) { toTrash("invoices", id); dlgClose(); render(); save(); } };
+}
+function payForm(id) {
+  const p = id ? S.payments.find(p => p.id === id) : { amt: "", date: today(), method: "Espèces", note: "" };
+  const ms = ["Espèces", "Orange Money", "Mobile Money", "Virement", "Chèque"].map(m => `<option${m === p.method ? " selected" : ""}>${m}</option>`).join("");
+  dlgOpen(`<h2>${id ? "Modifier le paiement" : (curKind() === "fournisseur" ? "Enregistrer un paiement" : "Encaisser un paiement")}</h2>
+  <label for="h1">Montant (${esc(S.cur)})</label><input id="h1" type="number" inputmode="decimal" min="0" value="${p.amt}">
+  <div class="two"><div><label for="h2">Date</label><input type="date" id="h2" value="${p.date}"></div><div><label for="h3">Mode</label><select id="h3">${ms}</select></div></div>
+  <label for="h4">Note</label><input id="h4" maxlength="500" value="${esc(p.note)}">
+  <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button></div>`);
+  if (id) { const a = document.activeElement; if (a && a.blur) a.blur(); }
+  $("#no").onclick = () => id ? payView(id) : dlgClose();
+  if (offline) offShow("ce paiement n'est pas enregistré", !!id);
+  $("#ok").onclick = async () => {
+    const a = +$("#h1").value; if (!(a > 0)) { $("#h1").focus(); return; }
+    if ($("#ok").disabled) return; $("#ok").disabled = true;
+    const o = { amt: a, date: $("#h2").value || today(), method: $("#h3").value, note: $("#h4").value.trim() };
+    if (!(await netOk())) { offShow("ce paiement n'est pas enregistré", !!id); return; }
+    let pid = id;
+    if (id) Object.assign(p, o); else { pid = uuid(); S.payments.push(Object.assign({ id: pid, cid }, o)); }
+    dlgClose(); render(); save().then(function () { if (!id) showReceipt(pid); });
+    if (id) payView(id);
+  };
+}
+/* Fiche d'un paiement : comme la fiche d'une facture (reçu PDF, WhatsApp, modifier, imprimer, supprimer), sans ouvrir le clavier. */
+function payView(id) {
+  const p = S.payments.find(x => x.id === id); if (!p) return;
+  const c = S.clients.find(x => x.id === p.cid); if (!c) return;
+  const sup = c.kind === "fournisseur", x = calc(c.id), tel = (c.phone || "").replace(/\D/g, ""), fname = "recu-" + p.date + "-" + p.id.slice(0, 6) + ".pdf";
+  dlgOpen(`<div id="inv"><h2>${sup ? "Paiement au fournisseur" : "Reçu de paiement"}</h2><p class="mut">${esc(S.shop)}<br>${sup ? "Fournisseur" : "Client"} : ${esc(c.name)}<br>Date : ${fd(p.date)} · Mode : ${esc(p.method)}${p.note ? "<br>Note : " + esc(p.note) : ""}</p>
+  <p class="amt">Montant payé : <span class="c-g">${fmt(p.amt)}</span><br>${sup ? "Reste à payer au fournisseur" : "Reste à payer"} : <span class="${x.late ? "c-r" : x.due ? "c-o" : ""}">${fmt(x.due)}</span></p></div>
+  <div class="acts"><button class="p" id="rd">Télécharger le reçu PDF</button><button id="rt">💬 Envoyer en texte (WhatsApp)</button><button id="rw">📲 Envoyer le reçu PDF sur WhatsApp</button><button id="ed">Modifier</button><button id="pr">Imprimer</button><button id="no">Fermer</button><button class="d" id="del">Supprimer</button></div>`);
+  const a = document.activeElement; if (a && a.blur) a.blur();
+  $("#no").onclick = dlgClose; $("#pr").onclick = () => window.print(); $("#ed").onclick = () => payForm(id);
+  $("#rt").onclick = () => textSend(sup ? "Paiement en texte" : "Reçu en texte", payText(p, c, x), tel, "payt:" + p.id, "reçu de " + fmt(p.amt) + " du " + fd(p.date) + " en texte", () => payView(id));
+  $("#rd").onclick = async () => { const d = await receiptPdf(p, c); if (d) saveFile(pdfFile(d, fname)); };
+  $("#rw").onclick = async ev => { if (!armSend(ev.currentTarget, "pay:" + p.id, "reçu de " + fmt(p.amt) + " du " + fd(p.date) + " (PDF)", tel)) return; const d = await receiptPdf(p, c); if (d) sharePdf(pdfFile(d, fname), `Bonjour ${c.name}, voici votre reçu de paiement de ${fmt(p.amt)} du ${fd(p.date)}. Reste à payer : ${fmt(x.due)}. Merci !`, tel); };
+  $("#del").onclick = () => { if (confirm("Mettre ce paiement à la corbeille ?\n\nVous pourrez le récupérer pendant 30 jours : Réglages, puis Corbeille.")) { toTrash("payments", id); dlgClose(); render(); save(); } };
+}
+function relance() {
+  const c = S.clients.find(c => c.id === cid), x = calc(cid), n = x.inv.filter(i => i.rest > 0).length;
+  const msg = `Bonjour ${c.name}, petit rappel : il reste ${fmt(x.due)} à régler (${n} facture${n > 1 ? "s" : ""}). Merci de votre confiance.`;
+  const tel = (c.phone || "").replace(/\D/g, "");
+  dlgOpen(`<h2>Message de relance</h2><textarea id="m" rows="5">${esc(msg)}</textarea>
+  <div class="acts">${tel ? '<button class="p" id="wa">Envoyer par WhatsApp</button>' : ""}<button id="cp">Copier</button><button id="no">Fermer</button></div>
+  ${tel ? "" : '<p class="mut">Ajoutez un numéro au client pour envoyer directement.</p>'}`);
+  $("#no").onclick = dlgClose;
+  $("#cp").onclick = () => { try { navigator.clipboard.writeText($("#m").value); $("#cp").textContent = "Copié"; } catch (e) { $("#m").select(); } };
+  if (tel) $("#wa").onclick = () => { const a = document.createElement("a"); a.href = "https://wa.me/" + tel + "?text=" + encodeURIComponent($("#m").value); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
+
+/* ---------- Réglages, sauvegarde, administration ---------- */
+/* Sauvegarde : fichier téléchargé + copie à s'envoyer (Drive, WhatsApp, e-mail). La date est retenue sur ce téléphone. */
+const bkKey = () => "cc_last_export_" + (user ? user.id : "");
+function lastExport() { try { return +localStorage.getItem(bkKey()) || 0; } catch (e) { return 0; } }
+function exportJson() {
+  const data = JSON.stringify({ app: "Carnet Clair", exportedAt: new Date().toISOString(), clients: S.clients, invoices: S.invoices, payments: S.payments, cur: S.cur, shop: S.shop });
+  const name = "carnet-clair-sauvegarde-" + today() + ".json";
+  const file = new File([data], name, { type: "application/json" });
+  saveFile(file);
+  try { localStorage.setItem(bkKey(), String(Date.now())); } catch (e) {}
+  /* Chrome Android ne partage pas les fichiers .json : la copie à envoyer est la même sauvegarde, en .txt */
+  const copy = new File([data], name.replace(/\.json$/, ".txt"), { type: "text/plain" });
+  let canShare = false; try { canShare = !!(navigator.canShare && navigator.canShare({ files: [copy] })); } catch (e) {}
+  dlgOpen(`<h2>Sauvegarde enregistrée</h2>
+  <p class="mut">Le fichier ${esc(name)} est dans Téléchargements, sur ce téléphone. Si le téléphone est perdu, ce fichier l'est aussi : envoyez-vous une copie (Google Drive, e-mail ou WhatsApp à vous-même).</p>
+  <p class="mut">Ce fichier contient vos clients et vos montants : ne l'envoyez à personne d'autre.</p>
+  ${canShare ? "" : '<p class="mut">Pour garder une copie en lieu sûr : ouvrez Google Drive, appuyez sur +, puis Importer, et choisissez ce fichier dans Téléchargements.</p>'}
+  <div class="acts">${canShare ? '<button class="p" id="bsh">Envoyer une copie</button>' : ""}<button id="no">Fermer</button></div>`);
+  $("#no").onclick = () => { dlgClose(); render(); };
+  if (canShare) $("#bsh").onclick = async () => { try { await navigator.share({ files: [copy], title: name }); } catch (e) {} dlgClose(); render(); };
+}
+/* Import : fusionne sans doublons (client, facture ou paiement déjà présent = ignoré) et retient ce qui a été ajouté pour pouvoir l'annuler. */
+const impKey = () => "cc_last_import_" + (user ? user.id : "");
+function lastImport() { try { return JSON.parse(localStorage.getItem(impKey()) || "null"); } catch (e) { return null; } }
+function importData(o) {
+  const m = {}, added = { clients: [], invoices: [], payments: [], at: Date.now() };
+  const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? String(d) : "";
+  const cleanItems = it => (Array.isArray(it) ? it : []).slice(0, 200).map(l => { const o = { d: String((l && l.d) || "").slice(0, 200), q: Number(l && l.q) || 0, p: Number(l && l.p) || 0 }; if (l && Array.isArray(l.lv)) { const lv = l.lv.slice(0, 50).filter(x => x && okDate(x.t) && Number(x.q) > 0).map(x => ({ t: okDate(x.t), q: Number(x.q) })); if (lv.length) o.lv = lv; } return o; });
+  const ckey = c => (c.kind === "fournisseur" ? "f" : "c") + "|" + String(c.name || "").trim().toLowerCase() + "|" + String(c.phone || "").replace(/\D/g, "");
+  const have = {}; S.clients.forEach(c => { have[ckey(c)] = c.id; });
+  (o.clients || []).forEach(c => {
+    const nc = { name: String(c.name || "Sans nom").slice(0, 120), phone: String(c.phone || "").slice(0, 40), note: String(c.note || "").slice(0, 500), kind: c.kind === "fournisseur" ? "fournisseur" : "client" };
+    const k = ckey(nc);
+    if (have[k]) { m[c.id] = have[k]; return; }
+    const id = uuid(); m[c.id] = id; have[k] = id; S.clients.push(Object.assign({ id }, nc)); added.clients.push(id);
+  });
+  (o.invoices || []).forEach(i => {
+    const cid = m[i.cid]; if (!cid) return;
+    const no = String(i.no || "").slice(0, 40), date = okDate(i.date) || today();
+    if (allInv().some(x => x.cid === cid && x.no === no && x.date === date)) return;
+    const id = uuid(); S.invoices.push({ id, cid, no, date, due: okDate(i.due), items: cleanItems(i.items) }); added.invoices.push(id);
+  });
+  (o.payments || []).forEach(p => {
+    const cid = m[p.cid]; if (!cid) return;
+    const date = okDate(p.date) || today(), amt = +p.amt || 0, method = String(p.method || "Espèces").slice(0, 40);
+    if (S.payments.some(x => x.cid === cid && x.date === date && +x.amt === amt && x.method === method)) return;
+    const id = uuid(); S.payments.push({ id, cid, date, amt, method, note: String(p.note || "").slice(0, 500) }); added.payments.push(id);
+  });
+  if (added.clients.length + added.invoices.length + added.payments.length) { try { localStorage.setItem(impKey(), JSON.stringify(added)); } catch (e) {} }
+  return added;
+}
+function undoImport() {
+  const li = lastImport(); if (!li) return;
+  const n = li.clients.length + li.invoices.length + li.payments.length;
+  if (!confirm("Annuler le dernier import ? " + n + " élément(s) ajouté(s) par cet import seront supprimés. Vos autres données ne changent pas.")) return;
+  const del = (col, ids) => { S[col] = S[col].filter(x => ids.indexOf(x.id) < 0); S.trash[col] = S.trash[col].filter(x => ids.indexOf(x.id) < 0); };
+  del("payments", li.payments); del("invoices", li.invoices);
+  /* un client importé n'est retiré que s'il ne porte plus aucune facture ni aucun paiement ajouté depuis */
+  S.clients = S.clients.filter(c => li.clients.indexOf(c.id) < 0 || S.invoices.some(i => i.cid === c.id) || S.payments.some(p => p.cid === c.id));
+  try { localStorage.removeItem(impKey()); } catch (e) {}
+  dlgClose(); render(); save();
+}
+function settings() {
+  const si = subInfo();
+  dlgOpen(`<h2>Réglages</h2>
+  <p class="mut">${esc(user.email)}${si.text ? "<br>" + esc(si.text) : ""}</p>
+  <label for="s1">Nom de votre boutique (sur les factures)</label><input id="s1" maxlength="120" value="${esc(S.shop)}">
+  <label for="s2">Devise (lettres seulement, par exemple GNF)</label><input id="s2" value="${esc(S.cur)}" placeholder="GNF" maxlength="8">
+  <button class="lnk" id="cs" style="margin-top:12px;gap:10px"><span>🧰 Outils : bilan du mois, cachet, livraison</span><b>›</b></button>
+  <p class="mut">Sauvegarde : appuyez sur « Sauvegarder mes données » chaque semaine et envoyez-vous une copie (Drive, e-mail). Pour la restaurer sur un compte vide : « Importer ».</p>
+  <p class="mut"><a class="lk" href="./cgu.html" target="_blank" rel="noopener">📄 Conditions d'utilisation et confidentialité</a></p>
+  <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="sab"${active() ? "" : ' class="p"'}>S'abonner</button><button id="ex">Sauvegarder mes données</button><button id="im">Importer</button>${lastImport() ? '<button id="ui">Annuler le dernier import</button>' : ""}${isAdm ? '<button id="ad">Administration</button>' : ""}<button id="pw">Changer le mot de passe</button><button id="tr">Corbeille${S.trash.invoices.length + S.trash.payments.length ? " (" + (S.trash.invoices.length + S.trash.payments.length) + ")" : ""}</button><button id="pin">Code PIN</button>${isAdm ? '<button id="mfa">Code Authenticator</button>' : ""}<button id="lo">Se déconnecter</button><button id="no">Fermer</button></div>
+  <input type="file" id="fl" accept=".json,.txt,application/json,text/plain" hidden>`);
+  $("#no").onclick = dlgClose;
+  $("#ok").onclick = () => { S.shop = $("#s1").value.trim(); S.cur = cleanCur($("#s2").value); dlgClose(); render(); save(); };
+  $("#ex").onclick = exportJson;
+  $("#im").onclick = () => $("#fl").click();
+  on("#cs", () => toolsView());
+  on("#ui", undoImport); on("#tr", trashView); on("#sab", aboView);
+  $("#fl").onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { const o = JSON.parse(r.result);
+      if (o && o.type === "carnet-clair-sauvegarde-complete") { alert("Ce fichier est la sauvegarde complète de tous les commerçants. Il ne s'importe pas ici : utilisez Réglages, puis Administration, puis « Restaurer »."); e.target.value = ""; return; }
+      if (!o || !Array.isArray(o.clients)) throw 0;
+      if (S.clients.length && !confirm("Importer ajoute à votre compte ce qui manque dans le fichier choisi. Ce qui existe déjà est ignoré, rien n'est effacé. Continuer ?")) { e.target.value = ""; return; }
+      const ad = importData(o); dlgClose(); render(); save();
+      alert("Import terminé : " + ad.clients.length + " client(s), " + ad.invoices.length + " facture(s) et " + ad.payments.length + " paiement(s) ajoutés. Ce qui existait déjà a été ignoré. En cas d'erreur : Réglages, puis « Annuler le dernier import »."); } catch (x) { alert("Fichier invalide."); } };
+    r.readAsText(f);
+  };
+  $("#lo").onclick = () => { dlgClose(); sb.auth.signOut(); };
+  $("#pw").onclick = changePassword;
+  $("#pin").onclick = pinSettings;
+  if (isAdm) $("#mfa").onclick = mfaSettings;
+  if (isAdm) $("#ad").onclick = adminView;
+}
+/* Enregistrer un paiement d'abonnement (ou offrir 30 jours) : prolonge la date « payé jusqu'au ». */
+function adminPay(s) {
+  /* L'abonnement commence à la fin de l'essai ou de la période déjà payée : le commerçant ne perd aucun jour. */
+  const t0 = Date.parse(s.trial_ends) || 0, p0 = s.paid_until ? Date.parse(s.paid_until) : 0, g0 = s.grace_until ? Date.parse(s.grace_until) : 0;
+  let base = Math.max(Date.now(), p0, t0);
+  /* Délai en cours : l'abonnement payé commence au début du délai (les 7 jours sont compris dedans, pas offerts en plus). */
+  if (g0 >= Date.now() && g0 > Math.max(p0, t0)) base = Math.max(g0 - GRACE_DAYS * 864e5, p0, t0);
+  const gBase = Math.max(Date.now(), p0, t0);
+  /* Un délai à la fois : un nouveau délai n'est possible qu'après un paiement qui couvre le précédent. */
+  const canGrace = !g0 || p0 > g0;
+  const opts = PLANS.map(p => `<option value="${p.id}">${p.label} : ${gnf(p.price)}</option>`).join("") + FOUNDER.map(p => `<option value="${p.id}">Fondateur ${p.months === 12 ? "1 an" : "1 mois"} : ${gnf(p.price)}</option>`).join("") + '<option value="ref">Offert : 30 jours (parrainage)</option><option value="gift">Offert : 30 jours gratuits (cadeau)</option>'
+    + (canGrace ? '<option value="grace">Délai : 7 jours (pas encore payé)</option>' : "");
+  dlgOpen(`<h2>Enregistrer un paiement</h2><p class="mut">${esc(s.email || s.user_id)}<br>Payé jusqu'au : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g0 ? (canGrace ? `<br>Dernier délai : jusqu'au ${fd(s.grace_until.slice(0, 10))} (payé depuis)` : `<br>Délai de 7 jours : déjà accordé (jusqu'au ${fd(s.grace_until.slice(0, 10))}), pas encore payé`) : ""}</p>
+  <label for="apf">Formule payée</label><select id="apf">${opts}</select>
+  <div id="apr" hidden><label for="apn">Nouveau commerçant recommandé (pour le message)</label><input id="apn" maxlength="80" placeholder="Ex. Boutique Kaba"></div>
+  <div class="total" id="apt"></div>
+  <p class="mut" id="apm"></p>
+  <div class="acts"><button class="p" id="apok">Valider</button><button id="apno">Annuler</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  const cur = () => { const v = $("#apf").value; return v === "grace" ? { label: "Délai de paiement", price: 0, days: GRACE_DAYS, kind: "grace" } : v === "gift" ? { label: "30 jours offerts", price: 0, days: 30, kind: "gift" } : v === "ref" ? { label: "1 mois offert (parrainage)", price: 0, days: 30, kind: "ref" } : PLANS.concat(FOUNDER).find(p => p.id === v); };
+  const upd = () => { const p = cur(), b = p.kind === "grace" ? gBase : base; $("#apt").innerHTML = (p.price ? `Montant reçu : <b>${gnf(p.price)}</b>` : p.kind === "grace" ? "<b>Pas encore payé</b>" : "<b>Gratuit</b>") + `Nouvel accès jusqu'au ${fd(new Date(b + p.days * 864e5).toISOString().slice(0, 10))}`;
+    $("#apm").textContent = p.price ? "Vérifiez d'abord dans Orange Money que vous avez bien reçu ce montant, avec cet e-mail dans le motif." : p.kind === "grace" ? "Pas de nouveau délai tant qu'il n'a pas payé. Quand il paiera, son abonnement comptera à partir d'aujourd'hui : ces 7 jours seront compris dedans, pas offerts en plus." : "Cadeau : aucun paiement à vérifier.";
+    $("#apr").hidden = p.kind !== "ref"; };
+  $("#apf").onchange = upd; upd();
+  $("#apno").onclick = adminView;
+  $("#apok").onclick = async () => { const p = cur();
+    const until = new Date((p.kind === "grace" ? gBase : base) + p.days * 864e5);
+    const r = await sb.from("subscriptions").update(p.kind === "grace" ? { grace_until: until.toISOString() } : { paid_until: until.toISOString() }).eq("user_id", s.user_id);
+    if (r.error) { alert(errTxt(r.error, "La connexion Internet a été coupée. Le paiement est peut-être enregistré : fermez cette fenêtre, rouvrez l'Administration et regardez la date « Payé » de ce commerçant avant de réessayer, pour ne pas l'enregistrer deux fois.")); return; }
+    adminConfirm(s, p, fd(until.toISOString().slice(0, 10)), ($("#apn") && $("#apn").value.trim()) || ""); };
+}
+/* Administration : affiche « Chargement… » tout de suite, et le message exact si quelque chose échoue. */
+/* Après validation : message de confirmation prêt à envoyer à l'abonné (paiement, parrainage ou cadeau). */
+function adminConfirm(s, p, until, who) {
+  const msg = p.kind === "ref"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🎁\n\nMerci de m'avoir recommandé${who ? " à " + who : " un nouveau commerçant"} : il vient de s'abonner.\n\nComme promis, je vous offre 1 mois gratuit. Votre abonnement est prolongé jusqu'au ${until}.\n\nChaque commerçant que vous me recommandez et qui s'abonne vous donne encore 1 mois offert. Merci pour votre confiance 🙏`
+    : p.kind === "grace"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🤝\n\nComme convenu, je vous rouvre l'accès pendant 7 jours, jusqu'au ${until}, le temps de faire votre paiement.\n\nPaiement par Orange Money au ${OM_NUM}, puis envoyez-moi la capture ici : votre abonnement comptera à partir d'aujourd'hui.\n\nMerci pour votre confiance !`
+    : p.kind === "gift"
+    ? `Bonjour, c'est Amadou de Carnet Clair 🙏\n\nJe vous offre 30 jours gratuits : votre accès est prolongé jusqu'au ${until}.\n\nVous pouvez tout utiliser normalement. Merci pour votre confiance !`
+    : `Bonjour, c'est Amadou de Carnet Clair ✅\n\nJ'ai bien reçu votre paiement de ${gnf(p.price)} par Orange Money. Merci !\n\nVotre abonnement (${p.label}) est activé jusqu'au ${until}.\n\nVous pouvez tout utiliser : clients, factures, paiements et envois WhatsApp. Vous voyez la date dans l'application : Réglages.\n\nUne question ? Répondez simplement à ce message. Bonne vente 🙏`;
+  dlgOpen(`<h2>${p.kind === "grace" ? "Accès rouvert pour 7 jours ⏳" : "Abonnement activé ✅"}</h2><p class="mut">${esc(s.email || "")}<br>Accès jusqu'au ${until}</p>
+  <label for="m">Message de confirmation (modifiable)</label><textarea id="m" rows="11">${esc(msg)}</textarea>
+  <p class="mut">WhatsApp s'ouvre : choisissez le commerçant dans vos discussions.</p>
+  <div class="acts"><button class="p" id="wa">📲 Envoyer par WhatsApp</button><button id="cp">Copier</button><button id="bk2">Retour à la liste</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#bk2").onclick = adminView;
+  $("#cp").onclick = () => { try { navigator.clipboard.writeText($("#m").value); $("#cp").textContent = "Copié"; } catch (e) { $("#m").select(); } };
+  $("#wa").onclick = () => { const a = document.createElement("a"); a.href = "https://wa.me/?text=" + encodeURIComponent($("#m").value); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
+async function adminView() {
+  dlgOpen('<h2>Administration</h2><p class="mut">Chargement…</p>');
+  try { await adminView0(); }
+  catch (e) { dlgOpen(`<h2>Administration</h2><p class="mut">${esc(errTxt(e))}</p><p class="mut">Vérifiez la connexion Internet puis réessayez. Si l'erreur revient, envoyez une capture de cet écran.</p><div class="acts"><button class="p" id="rt">Réessayer</button><button id="no">Fermer</button></div>`); $("#rt").onclick = adminView; $("#no").onclick = dlgClose; }
+}
+async function adminView0() {
+  try {
+    const lv = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (lv.error || !lv.data || lv.data.currentLevel !== "aal2") return adminStepUp();
+  } catch (e) { return adminStepUp(); }
+  const { data, error } = await sb.from("subscriptions").select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  /* Dernière utilisation et appareils (fonction admin_activity, réservée à l'administrateur avec code Authenticator). */
+  const act = {};
+  try { const a = await Promise.race([sb.rpc("admin_activity"), new Promise(r => setTimeout(() => r({ error: { message: "délai dépassé" } }), 10000))]); if (!a.error && Array.isArray(a.data)) a.data.forEach(r => { act[r.user_id] = r; }); } catch (e) {}
+  const devs = {};
+  try { const d = await Promise.race([sb.rpc("admin_devices"), new Promise(r => setTimeout(() => r({ error: { message: "délai dépassé" } }), 10000))]); if (!d.error && Array.isArray(d.data)) d.data.forEach(r => { (devs[r.user_id] = devs[r.user_id] || []).push(r); }); } catch (e) {}
+  const when = ts => { if (!ts) return "jamais"; const d = new Date(ts), day = d.toISOString().slice(0, 10), y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), h = String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+    return (day === today() ? "aujourd'hui" : day === y ? "hier" : "le " + fd(day)) + " à " + h; };
+  const me = user ? user.id : "";
+  const devList = (uid, a) => { const L = devs[uid] || [], known = L.filter(d => d.model);
+    const li = known.map(d => `<li>${esc(brandOf(d.model))} <span class="mut">· vu ${when(d.last_seen)}</span></li>`).join("");
+    const rest = Math.max(0, a.devices - known.length);
+    return `<div id="dv-${uid}" hidden style="margin:6px 0 0;font-size:14px">${li ? `<ul style="margin:0;padding-left:18px">${li}</ul>` : ""}<span class="mut">${rest ? `${known.length ? "Et " : ""}${rest} téléphone${rest > 1 ? "s" : ""} pas encore identifié${rest > 1 ? "s" : ""} : le modèle apparaîtra à sa prochaine ouverture de l'application.` : ""}</span></div>`; };
+  const rows = data.map(s => {
+    const a = act[s.user_id];
+    const al = a ? `<span class="mut">Dernière utilisation : ${when(a.last_use)} · ${a.devices ? `<button class="tag ${a.devices > 1 ? "wait" : "ok"}" data-dv="${s.user_id}" style="border:none;min-height:0;font:inherit;cursor:pointer">${a.devices} connexion${a.devices > 1 ? "s" : ""} ›</button>` : "aucune connexion"}</span>${a.devices ? devList(s.user_id, a) : ""}` : "";
+    const so = a && a.devices && s.user_id !== me ? `<button class="d" data-so="${s.user_id}">Déconnecter ses appareils</button>` : "";
+    const t = Date.parse(s.trial_ends) || 0, p = s.paid_until ? Date.parse(s.paid_until) : 0, g = s.grace_until ? Date.parse(s.grace_until) : 0, ok = Math.max(t, p, g) >= Date.now(), gr = ok && g > Math.max(t, p);
+    return `<div class="item" style="flex-direction:column;align-items:stretch"><b>${esc(s.email || s.user_id)}</b><span class="mut">Essai : ${s.trial_ends ? fd(s.trial_ends.slice(0, 10)) : "?"} · Payé : ${s.paid_until ? fd(s.paid_until.slice(0, 10)) : "non"}${g ? " · Délai : " + fd(s.grace_until.slice(0, 10)) : ""} <span class="tag ${gr ? "wait" : ok ? "ok" : "late"}">${gr ? "Délai (pas payé)" : ok ? "Actif" : "Expiré"}</span></span>${al}<div class="acts" style="margin-top:8px"><button data-ex="${s.user_id}">Enregistrer un paiement</button><button class="d" data-su="${s.user_id}">Suspendre</button>${so}</div></div>`;
+  }).join("");
+  const fbAt = (() => { try { return +localStorage.getItem(fbKey()) || 0; } catch (e) { return 0; } })(), fbDays = fbAt ? Math.floor((Date.now() - fbAt) / 864e5) : -1;
+  const fbTxt = fbAt ? (fbDays === 0 ? "aujourd'hui" : "il y a " + fbDays + " jour" + (fbDays > 1 ? "s" : "")) : "jamais";
+  dlgOpen(`<h2>Abonnés (${data.length})</h2>
+  <div class="item" style="flex-direction:column;align-items:stretch;margin-top:10px"><b>Sauvegarde de toutes les données</b><span class="mut">Dernière sauvegarde complète sur ce téléphone : <span class="tag ${fbDays < 0 || fbDays > 7 ? "late" : "ok"}">${fbTxt}</span></span><div class="acts" style="margin-top:8px"><button class="p" id="fb">💾 Sauvegarde complète</button><button id="fr">Restaurer…</button></div></div>
+  <div class="list" style="margin-top:10px">${rows || '<div class="empty">Aucun abonné.</div>'}</div><div class="acts"><button id="no">Fermer</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#no").onclick = dlgClose; $("#fb").onclick = fullBackup; $("#fr").onclick = fullRestore;
+  document.querySelectorAll("[data-ex]").forEach(b => { b.onclick = () => adminPay(data.find(x => x.user_id === b.dataset.ex)); });
+  document.querySelectorAll("[data-dv]").forEach(b => { b.onclick = () => { const el = $("#dv-" + b.dataset.dv); if (!el) return; el.hidden = !el.hidden; b.textContent = b.textContent.replace(/[›⌄]$/, el.hidden ? "›" : "⌄"); }; });
+  document.querySelectorAll("[data-so]").forEach(b => { b.onclick = async () => {
+    const s0 = data.find(x => x.user_id === b.dataset.so);
+    if (!confirm("Déconnecter tous les appareils de " + (s0.email || "cet abonné") + " ?\n\nIl devra se reconnecter avec son e-mail et son mot de passe. Un appareil ouvert en ce moment sera déconnecté au plus tard dans l'heure. Ses données ne sont pas touchées.")) return;
+    b.disabled = true;
+    const r = await sb.rpc("admin_signout_user", { target: s0.user_id });
+    alert(r.error ? errTxt(r.error) : "Fait : " + r.data + " connexion(s) fermée(s).");
+    adminView();
+  }; });
+  document.querySelectorAll("[data-su]").forEach(b => { b.onclick = async () => {
+    if (!confirm("Suspendre cet abonné ?")) return;
+    const past = new Date(Date.now() - 1000).toISOString(), s1 = data.find(x => x.user_id === b.dataset.su) || {};
+    const r = await sb.from("subscriptions").update(Object.assign({ paid_until: null, trial_ends: past }, s1.grace_until ? { grace_until: past } : {})).eq("user_id", b.dataset.su);
+    if (r.error) alert(errTxt(r.error)); adminView();
+  }; });
+}
+
+/* ---------- Corbeille : 30 jours pour récupérer une facture ou un paiement ---------- */
+function toTrash(col, id) {
+  const o = S[col].find(x => x.id === id); if (!o) return;
+  S[col] = S[col].filter(x => x.id !== id); o.del = new Date().toISOString(); S.trash[col].push(o);
+}
+function trashView() {
+  const left = d => Math.max(0, 30 - Math.floor((Date.now() - Date.parse(d)) / 864e5));
+  const cname = id => { const c = S.clients.find(x => x.id === id); return c ? c.name : "?"; };
+  const items = S.trash.invoices.map(i => ({ col: "invoices", o: i, t: Date.parse(i.del), html: `<b>${S.clients.find(c => c.id === i.cid && c.kind === "fournisseur") ? "Achat" : "Facture"} ${esc(i.no)}</b> · ${fmt(tot(i))}<br><span class="mut">${esc(cname(i.cid))} · du ${fd(i.date)}</span>` }))
+    .concat(S.trash.payments.map(p => ({ col: "payments", o: p, t: Date.parse(p.del), html: `<b>Paiement · ${fmt(p.amt)}</b><br><span class="mut">${esc(cname(p.cid))} · du ${fd(p.date)} · ${esc(p.method)}</span>` })))
+    .sort((a, b) => b.t - a.t);
+  const rows = items.map((x, k) => `<div class="item" style="flex-direction:column;align-items:stretch"><span>${x.html}<br><span class="mut">Supprimé le ${fd(x.o.del.slice(0, 10))} · effacé définitivement dans ${left(x.o.del)} jour(s)</span></span><div class="acts" style="margin-top:8px"><button data-rs="${k}">Restaurer</button></div></div>`).join("");
+  dlgOpen(`<h2>Corbeille</h2><p class="mut">Les factures et paiements supprimés restent ici 30 jours, puis sont effacés pour de bon.</p>
+  <div class="list" style="margin-top:10px">${rows || '<div class="empty">La corbeille est vide.</div>'}</div><div class="acts"><button id="no">Fermer</button></div>`);
+  { const f = document.activeElement; if (f && f.blur) f.blur(); }
+  $("#no").onclick = dlgClose;
+  document.querySelectorAll("[data-rs]").forEach(b => { b.onclick = () => {
+    const x = items[+b.dataset.rs]; S.trash[x.col] = S.trash[x.col].filter(y => y.id !== x.o.id); delete x.o.del; S[x.col].push(x.o);
+    render(); save(); trashView();
+  }; });
+}
+
+/* ---------- Sauvegarde complète (administrateur, code Authenticator de moins de 15 minutes exigé par la base) ---------- */
+const fbKey = () => "cc_last_fullbackup_" + (user ? user.id : "");
+function totpPrompt(msg) {
+  return new Promise(async resolve => {
+    let t = null;
+    try { const f = await sb.auth.mfa.listFactors(); t = f.data && f.data.totp && f.data.totp.find(x => x.status === "verified"); } catch (e) {}
+    if (!t) { alert("Code Authenticator introuvable. Vérifiez la connexion Internet."); resolve(false); return; }
+    dlgOpen(`<h2>Code Authenticator</h2><p class="mut">${esc(msg)}</p>
+    <label for="mv">Code à 6 chiffres</label><input id="mv" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <p class="mut" id="mm"></p>
+    <div class="acts"><button class="p" id="ok">Valider</button><button id="no">Annuler</button></div>`);
+    $("#no").onclick = () => resolve(false);
+    $("#ok").onclick = async () => {
+      const code = $("#mv").value.replace(/\D/g, ""), m = $("#mm");
+      if (code.length !== 6) { m.textContent = "Le code a 6 chiffres."; return; }
+      $("#ok").disabled = true; m.textContent = "Un instant…";
+      const err = await mfaVerify(t.id, code);
+      $("#ok").disabled = false;
+      if (err) { m.textContent = "Code refusé. Attendez le code suivant et réessayez."; $("#mv").value = ""; return; }
+      resolve(true);
+    };
+  });
+}
+async function adminRpc(fn, args) {
+  let r = await sb.rpc(fn, args);
+  if (r.error && /récent/.test(r.error.message || "")) {
+    if (!(await totpPrompt("Opération sensible : entrez le code « Carnet Clair » affiché maintenant dans Google Authenticator."))) return null;
+    r = await sb.rpc(fn, args);
+  }
+  return r;
+}
+async function fullBackup() {
+  const r = await adminRpc("admin_backup");
+  if (!r) { adminView(); return; }
+  if (r.error || !r.data) { alert("Échec de la sauvegarde complète. " + (r.error ? errTxt(r.error) : "Réponse vide : réessayez.")); adminView(); return; }
+  const d = r.data, n = new Date(), stamp = today() + "-" + String(n.getHours()).padStart(2, "0") + "h" + String(n.getMinutes()).padStart(2, "0");
+  const name = "carnet-clair-sauvegarde-complete-" + stamp + ".json", len = k => (d[k] || []).length;
+  saveFile(new File([JSON.stringify(d)], name, { type: "application/json" }));
+  try { localStorage.setItem(fbKey(), String(Date.now())); } catch (e) {}
+  dlgOpen(`<h2>Sauvegarde complète enregistrée</h2>
+  <p class="mut">Le fichier ${esc(name)} est dans Téléchargements. Il contient ${len("users")} comptes, ${len("clients")} clients et fournisseurs, ${len("invoices")} factures et ${len("payments")} paiements.</p>
+  <p><b>Ce fichier contient les données de tous vos commerçants.</b></p>
+  <ol class="mut" style="padding-left:20px"><li>Mettez-le dans votre Google Drive : ouvrez Google Drive, touchez +, puis Importer, et choisissez ce fichier.</li><li>Ensuite, supprimez-le de vos Téléchargements.</li><li>Ne l'envoyez jamais par WhatsApp ni à quelqu'un d'autre.</li></ol>
+  <div class="acts"><button class="p" id="no">J'ai compris</button></div>`);
+  $("#no").onclick = adminView;
+}
+function fullRestore() {
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = ".json,.txt,application/json,text/plain";
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return; let d;
+    try { d = JSON.parse(await f.text()); } catch (e) { alert("Ce fichier n'est pas une sauvegarde lisible."); return; }
+    if (!d || d.type !== "carnet-clair-sauvegarde-complete") { alert("Ce fichier n'est pas une sauvegarde complète Carnet Clair. La sauvegarde d'un seul commerçant se restaure depuis son propre compte, avec « Importer »."); return; }
+    const users = (d.users || []).filter(u => (d.clients || []).some(c => c.user_id === u.id));
+    const cnt = uid => ["clients", "invoices", "payments"].map(k => (d[k] || []).filter(x => !uid || x.user_id === uid).length);
+    const at = d.created_at ? new Date(d.created_at) : null;
+    dlgOpen(`<h2>Restaurer une sauvegarde</h2>
+    <p class="mut">${at ? "Sauvegarde du " + fd(at.toISOString().slice(0, 10)) + " à " + String(at.getHours()).padStart(2, "0") + "h" + String(at.getMinutes()).padStart(2, "0") + "." : ""}</p>
+    <label for="ru">Pour quel compte ?</label><select id="ru"><option value="">Tous les commerçants</option>${users.map(u => `<option value="${esc(u.id)}">${esc(u.email || u.id)}</option>`).join("")}</select>
+    <p class="mut" id="rc"></p>
+    <p class="mut">La restauration <b>ne remplace rien et ne supprime rien</b> : elle recrée seulement les clients, factures et paiements qui ont disparu depuis cette sauvegarde. Attention : ce que le commerçant a supprimé volontairement depuis sera recréé aussi.</p>
+    <div class="acts"><button class="p" id="ok">Restaurer</button><button id="no">Annuler</button></div>`);
+    const upd = () => { const c = cnt($("#ru").value); $("#rc").textContent = "Dans la sauvegarde : " + c[0] + " clients et fournisseurs, " + c[1] + " factures, " + c[2] + " paiements."; };
+    upd(); $("#ru").onchange = upd; $("#no").onclick = adminView;
+    $("#ok").onclick = async () => {
+      const uid = $("#ru").value || null, u = users.find(x => x.id === uid), who = u ? u.email : "tous les commerçants";
+      if (!confirm("Restaurer la sauvegarde pour " + who + " ?")) return;
+      $("#ok").disabled = true;
+      const part = uid ? Object.assign({}, d, { clients: d.clients.filter(x => x.user_id === uid), invoices: (d.invoices || []).filter(x => x.user_id === uid), payments: (d.payments || []).filter(x => x.user_id === uid) }) : d;
+      const r = await adminRpc("admin_restore", { data: part, only_user: uid });
+      if (!r) { adminView(); return; }
+      alert(r.error ? errTxt(r.error) : "Restauration terminée. Recréés : " + r.data.clients + " clients et fournisseurs, " + r.data.invoices + " factures, " + r.data.payments + " paiements." + (r.data.clients + r.data.invoices + r.data.payments === 0 ? " Rien ne manquait." : ""));
+      adminView();
+    };
+  };
+  inp.click();
+}
+
+/* ---------- Relevé partagé avec le client ---------- */
+async function shareStatement() {
+  let c = S.clients.find(c => c.id === cid);
+  const tel = (c.phone || "").replace(/\D/g, "");
+  const show = () => {
+    const link = location.origin + location.pathname + "#/r/" + c.share;
+    const msg = c.kind === "fournisseur" ? `Bonjour ${c.name}, voici le relevé de notre compte${S.shop ? " (" + S.shop + ")" : ""} : achats, paiements, solde : ${link}` : `Bonjour ${c.name}, voici le relevé de votre compte${S.shop ? " chez " + S.shop : ""} (factures, paiements, solde) : ${link}`;
+    dlgOpen(`<h2>Relevé de ${esc(c.name)}</h2>
+    <p class="mut">Toute personne qui a ce lien voit le relevé de ce client, en lecture seule. Envoyez-le seulement à lui.</p>
+    <textarea id="m" rows="5">${esc(msg)}</textarea>
+    <div class="acts"><button class="p" id="wa">Envoyer par WhatsApp</button><button id="cp">Copier</button><button class="d" id="off">Désactiver le lien</button><button id="no">Fermer</button></div>`);
+    $("#no").onclick = dlgClose;
+    $("#cp").onclick = () => { try { navigator.clipboard.writeText($("#m").value); $("#cp").textContent = "Copié"; } catch (e) { $("#m").select(); } };
+    $("#wa").onclick = () => { const a = document.createElement("a"); a.href = "https://wa.me/" + tel + "?text=" + encodeURIComponent($("#m").value); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+    $("#off").onclick = async () => {
+      if (!confirm("Désactiver ce lien ? Le client ne pourra plus voir son relevé avec lui.")) return;
+      c.share = null; dlgClose(); await save(); render();
+    };
+  };
+  if (c.share) { show(); return; }
+  dlgOpen(`<h2>Relevé de ${esc(c.name)}</h2>
+  <p class="mut">Créez un lien privé que ${esc(c.name)} peut ouvrir sur son téléphone, sans compte, pour voir ${c.kind === "fournisseur" ? "les achats, les paiements et le solde de votre compte" : "ses factures, ses paiements et son solde"}. Il ne voit rien d'autre. Vous pourrez désactiver le lien à tout moment.</p>
+  <div class="acts"><button class="p" id="on">Créer le lien</button><button id="no">Annuler</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#on").onclick = async () => {
+    c.share = uuid(); $("#on").disabled = true; await save();
+    c = S.clients.find(x => x.id === cid);
+    if (c && c.share) show(); else dlgClose();
+  };
+}
+async function statementBoot(token) {
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  app('<p class="mut">Chargement…</p>');
+  const { data, error } = await sb.rpc("get_statement", { t: token });
+  if (error || !data) { app('<div class="top"><h1>Relevé de compte</h1></div><div class="empty">Ce lien n\'est plus valide. Demandez un nouveau lien à votre commerçant.</div>'); return; }
+  S = { clients: [{ id: "x" }], cur: cleanCur(data.cur), shop: data.shop,
+    invoices: data.invoices.map(i => ({ no: i.no, date: i.date, due: i.due || "", items: i.items, cid: "x" })),
+    payments: data.payments.map(p => ({ date: p.date, amt: Number(p.amt), method: p.method, cid: "x" })) };
+  const x = calc("x"), sup = data.kind === "fournisseur";
+  let h = `<div id="inv"><div class="top"><h1>Relevé de compte</h1><button id="pr">Imprimer</button></div>
+  <p class="mut">${esc(data.shop || "")}${data.shop ? "<br>" : ""}${sup ? "Fournisseur" : "Client"} : <b>${esc(data.name)}</b><br>Situation au ${fd(today())}</p>
+  <div class="hero"><small>${sup ? "Reste à payer par le commerçant" : "Reste à payer"}</small><div class="big">${fmt(x.due)}</div><div class="row3"><div>${sup ? "Acheté" : "Facturé"}<b>${fmt(x.billed)}</b></div><div>Payé<b>${fmt(x.paid)}</b></div><div class="${x.credit ? "plus" : x.late > 0 ? "alert" : ""}">${x.credit ? "Avance" : "En retard"}<b>${fmt(x.credit || x.late)}</b></div></div></div>
+  <div class="sec"><h2>${sup ? "Achats" : "Factures"}</h2></div>`;
+  if (!x.inv.length) h += '<div class="empty">Aucune facture.</div>';
+  else { h += '<div class="list">'; x.inv.slice().reverse().forEach(i => { h += `<div class="item"><span><b>${esc(i.no)}</b> <span class="tag ${i.st[1]}">${i.st[0]}</span><br><span class="mut">${fd(i.date)}${i.due ? " · échéance " + fd(i.due) : ""}</span></span><span class="amt">${fmt(i.total)}${i.rest && i.paid ? `<br><span class="mut ${i.st[1] === "late" ? "c-r" : "c-o"}">reste ${fmt(i.rest)}</span>` : ""}</span></div>`; }); h += "</div>"; }
+  h += '<div class="sec"><h2>' + (sup ? "Paiements effectués" : "Paiements reçus") + '</h2></div>';
+  const ps = S.payments.slice().sort((a, b) => a.date < b.date ? 1 : -1);
+  if (!ps.length) h += '<div class="empty">Aucun paiement enregistré.</div>';
+  else { h += '<div class="list">'; ps.forEach(p => { h += `<div class="item"><span><b>${fd(p.date)}</b><br><span class="mut">${esc(p.method)}</span></span><span class="amt c-g">${fmt(p.amt)}</span></div>`; }); h += "</div>"; }
+  h += '<p class="mut">Ce relevé est personnel. Les paiements soldent d\'abord la facture dont l\'échéance est la plus proche ou déjà dépassée. En cas de désaccord, contactez directement votre commerçant.</p></div>';
+  app(h); $("#pr").onclick = () => window.print();
+}
+
+/* ---------- PDF : facture et reçu (dessinés comme une image, donc l'arabe et toutes les écritures s'affichent) ---------- */
+function newDoc() {
+  const J = window.jspdf && window.jspdf.jsPDF;
+  if (!J) { alert("Le module PDF n'a pas pu se charger. Vérifiez votre connexion, rechargez la page et réessayez."); return null; }
+  return new J({ unit: "mm", format: "a5" });
+}
+const PDF_FONT = '"Bricolage Grotesque", "Noto Naskh Arabic", "Noto Sans Arabic", "Droid Arabic Naskh", "Segoe UI", Tahoma, sans-serif';
+const hasAr = s => /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(s);
+async function pageKit() {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 874, H = 1240, M = 56, pages = [];
+  let g, y = M;
+  function newPage() { const cv = document.createElement("canvas"); cv.width = W; cv.height = H; g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); pages.push(cv); y = M; }
+  function font(size, bold) { g.font = (bold ? "700 " : "400 ") + size + "px " + PDF_FONT; }
+  const k = {
+    W: W, M: M, R: W - M, pages: pages,
+    get y() { return y; }, set y(v) { y = v; },
+    need: function (hh) { if (y + hh > H - M - 40) newPage(); },
+    t: function (text, x, yy, o) {
+      o = o || {}; const s = String(text);
+      font(o.size || 24, o.bold); g.fillStyle = o.color || "#111"; g.textAlign = o.align || "left"; g.textBaseline = "alphabetic"; g.direction = hasAr(s) ? "rtl" : "ltr";
+      if (o.max) g.fillText(s, x, yy, o.max); else g.fillText(s, x, yy);
+    },
+    wrap: function (text, maxW, size, bold) {
+      font(size, bold); const words = String(text).split(/\s+/), lines = []; let cur = "";
+      words.forEach(function (w) { const test = cur ? cur + " " + w : w; if (g.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test; });
+      if (cur) lines.push(cur); return lines.length ? lines : [""];
+    },
+    mw: function (text, size, bold) { font(size, bold); return g.measureText(String(text)).width; },
+    hr: function (color, w) { g.strokeStyle = color || "#bbb"; g.lineWidth = w || 2; g.beginPath(); g.moveTo(M, y); g.lineTo(W - M, y); g.stroke(); },
+    box: function (x, yy, ww, hh, color) { g.fillStyle = color; g.fillRect(x, yy, ww, hh); },
+    img: function (im, x, yy, ww, hh) { g.drawImage(im, x, yy, ww, hh); },
+    finish: function () {
+      const doc = newDoc(); if (!doc) return null;
+      pages.forEach(function (cv, n) {
+        const gg = cv.getContext("2d"); gg.font = "400 18px " + PDF_FONT; gg.fillStyle = "#888"; gg.textAlign = "center"; gg.direction = "ltr";
+        gg.fillText("Document généré avec Carnet Clair" + (pages.length > 1 ? "  ·  page " + (n + 1) + "/" + pages.length : ""), W / 2, H - 28);
+        if (n) doc.addPage();
+        doc.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 148, 210);
+      });
+      return doc;
+    }
+  };
+  newPage();
+  return k;
+}
+async function invoicePdf(i, c) {
+  if (!newDoc()) return null;
+  const k = await pageKit(), sup = c.kind === "fournisseur", M = k.M, R = k.R;
+  k.box(0, 0, k.W, 14, "#0f4c45");
+  k.y = 90;
+  k.t(S.shop || "Carnet Clair", hasAr(S.shop || "") ? R : M, k.y, { size: 40, bold: true, color: "#0f4c45", align: hasAr(S.shop || "") ? "right" : "left", max: 520 });
+  k.t((sup ? "ACHAT " : "FACTURE ") + i.no, hasAr(S.shop || "") ? M : R, k.y - 2, { size: 26, bold: true, align: hasAr(S.shop || "") ? "left" : "right" });
+  k.y += 50;
+  k.t("Date : " + fd(i.date), M, k.y, { size: 24, color: "#444" });
+  if (i.due) k.t("Échéance : " + fd(i.due), R, k.y, { size: 24, color: "#444", align: "right" });
+  k.y += 50;
+  k.t(sup ? "Fournisseur" : "Client", M, k.y, { size: 20, color: "#777" });
+  k.y += 36;
+  k.wrap(c.name + (c.phone ? "" : ""), k.W - 2 * M, 30, true).forEach(function (ln) {
+    k.t(ln, hasAr(ln) ? R : M, k.y, { size: 30, bold: true, align: hasAr(ln) ? "right" : "left" }); k.y += 40;
+  });
+  if (c.phone) { k.t(c.phone, M, k.y, { size: 22, color: "#444" }); k.y += 34; }
+  k.y += 12; k.hr("#0f4c45", 3); k.y += 38;
+  /* Colonnes calculées selon la largeur réelle des montants : écart régulier, jamais de chevauchement. */
+  const GAP = 34, colW = function (head, vals, sz) { return Math.max(k.mw(head, 22, true), ...vals.map(function (v) { return k.mw(v, sz, false); })); };
+  let sz = 24, wQ, wP, wA, xP, xQ, artW;
+  const lay = function () {
+    wA = colW("Montant", i.items.map(function (l) { return fmt(l.q * l.p); }), sz);
+    wP = colW("Prix unitaire", i.items.map(function (l) { return fmt(l.p); }), sz);
+    wQ = colW("Qté", i.items.map(function (l) { return String(l.q); }), sz);
+    xP = R - wA - GAP; xQ = xP - wP - GAP; artW = xQ - wQ - GAP - M;
+  };
+  lay(); if (artW < 180) { sz = 20; lay(); }
+  k.t("Article", M, k.y, { size: 22, bold: true }); k.t("Qté", xQ, k.y, { size: 22, bold: true, align: "right" }); k.t("Prix unitaire", xP, k.y, { size: 22, bold: true, align: "right" }); k.t("Montant", R, k.y, { size: 22, bold: true, align: "right" });
+  k.y += 14; k.hr(); k.y += 36;
+  i.items.forEach(function (l) {
+    const lines = k.wrap(l.d, artW, sz, false); k.need(lines.length * 32 + 20);
+    lines.forEach(function (ln, n) { k.t(ln, hasAr(ln) ? M + artW : M, k.y + n * 32, { size: sz, align: hasAr(ln) ? "right" : "left" }); });
+    k.t(String(l.q), xQ, k.y, { size: sz, align: "right" }); k.t(fmt(l.p), xP, k.y, { size: sz, align: "right" }); k.t(fmt(l.q * l.p), R, k.y, { size: sz, align: "right" });
+    k.y += lines.length * 32 + 14;
+  });
+  k.need(220); k.hr(); k.y += 44;
+  const xL = Math.min(560, R - GAP - Math.max(k.mw(fmt(i.total), 28, true), k.mw(fmt(i.rest), 28, true) + 10, k.mw(fmt(i.paid), 24, false)));
+  k.t("Total", xL, k.y, { size: 28, bold: true, align: "right" }); k.t(fmt(i.total), R, k.y, { size: 28, bold: true, align: "right" });
+  k.y += 42; k.t("Payé", xL, k.y, { size: 24, align: "right" }); k.t(fmt(i.paid), R, k.y, { size: 24, align: "right" });
+  k.y += 52; const bx = Math.min(M + 300, xL - k.mw("Reste à payer", 26, true) - 30); k.box(bx, k.y - 38, R - bx, 58, "#e3efe9");
+  k.t("Reste à payer", xL, k.y, { size: 26, bold: true, color: "#0f4c45", align: "right" }); k.t(fmt(i.rest), R - 10, k.y, { size: 28, bold: true, color: "#0f4c45", align: "right" });
+  k.y += 56; k.t("Statut : " + i.st[0], M, k.y, { size: 22, color: "#444" });
+  await sealBlock(k, "inv");
+  return k.finish();
+}
+async function receiptPdf(p, c) {
+  if (!newDoc()) return null;
+  const k = await pageKit(), sup = c.kind === "fournisseur", x = calc(c.id), M = k.M, R = k.R;
+  k.box(0, 0, k.W, 14, "#0f4c45");
+  k.y = 90;
+  k.t(S.shop || "Carnet Clair", hasAr(S.shop || "") ? R : M, k.y, { size: 40, bold: true, color: "#0f4c45", align: hasAr(S.shop || "") ? "right" : "left", max: 520 });
+  k.y += 56; k.t(sup ? "PAIEMENT EFFECTUÉ" : "REÇU DE PAIEMENT", M, k.y, { size: 30, bold: true });
+  k.y += 44; k.t("Reçu n° " + p.id.slice(0, 8).toUpperCase(), M, k.y, { size: 22, color: "#444" }); k.t("Date : " + fd(p.date), R, k.y, { size: 22, color: "#444", align: "right" });
+  k.y += 56; k.t(sup ? "Payé à" : "Reçu de", M, k.y, { size: 20, color: "#777" });
+  k.y += 38;
+  k.wrap(c.name, k.W - 2 * M, 32, true).forEach(function (ln) { k.t(ln, hasAr(ln) ? R : M, k.y, { size: 32, bold: true, align: hasAr(ln) ? "right" : "left" }); k.y += 42; });
+  if (c.phone) { k.t(c.phone, M, k.y, { size: 22, color: "#444" }); k.y += 34; }
+  k.y += 40; k.box(M, k.y - 40, k.W - 2 * M, 130, "#e3efe9");
+  k.t(sup ? "Montant payé" : "Montant reçu", M + 24, k.y, { size: 22, color: "#0f4c45" });
+  k.y += 62; k.t(fmt(p.amt), M + 24, k.y, { size: 52, bold: true, color: "#0f4c45" });
+  k.y += 80; k.t("Mode de paiement : " + p.method, M, k.y, { size: 24 });
+  if (p.note) { k.y += 40; k.wrap(p.note, k.W - 2 * M, 22, false).forEach(function (ln) { k.t(ln, hasAr(ln) ? R : M, k.y, { size: 22, color: "#444", align: hasAr(ln) ? "right" : "left" }); k.y += 30; }); }
+  k.y += 40; k.hr(); k.y += 46;
+  k.t((sup ? "Reste à payer au fournisseur : " : "Reste à payer sur le compte : ") + fmt(x.due), M, k.y, { size: 26, bold: true });
+  if (x.credit > 0) { k.y += 42; k.t("Avance : " + fmt(x.credit), M, k.y, { size: 24 }); }
+  await sealBlock(k, "rec");
+  return k.finish();
+}
+/* ---------- Cachet et signature : images enregistrées dans le profil, posées en bas des factures et reçus ---------- */
+function loadImg(src) { return new Promise(function (ok, ko) { const im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = src; }); }
+async function sealBlock(k, kind) {
+  const sl = S.seal; if (!sl || sl[kind] === false) return;
+  /* Caisse à part : les reçus portent le cachet et la signature de la caisse. */
+  const cs = kind === "rec" && sl.sep, stS = cs ? sl.rstamp : sl.stamp, sgS = cs ? sl.rsign : sl.sign;
+  if (!stS && !sgS) return;
+  let st = null, sg = null;
+  try { if (stS) st = await loadImg(stS); if (sgS) sg = await loadImg(sgS); } catch (e) { return; }
+  const fit = function (im, mw, mh) { const r = Math.min(mw / im.width, mh / im.height, 1.6); return [im.width * r, im.height * r]; };
+  k.need(260); k.y += 54;
+  const R = k.R, top = k.y;
+  k.t(cs ? "Cachet et signature de la caisse" : "Cachet et signature", R, top, { size: 20, color: "#777", align: "right" });
+  /* Côte à côte, sans se chevaucher : le cachet à gauche, la signature à droite. */
+  const ds = st ? fit(st, 270, 170) : [0, 0], dg = sg ? fit(sg, 300, 120) : [0, 0], hh = Math.max(ds[1], dg[1]);
+  if (sg) k.img(sg, R - dg[0], top + 18 + (hh - dg[1]) / 2, dg[0], dg[1]);
+  if (st) k.img(st, R - dg[0] - (sg ? 30 : 0) - ds[0], top + 18 + (hh - ds[1]) / 2, ds[0], ds[1]);
+  k.y = top + 18 + hh + 20;
+}
+/* Photo : fond clair rendu transparent, image recadrée et réduite (environ 20 à 60 ko). */
+function cleanSeal(im, maxW) {
+  const sc = Math.min(1, 900 / Math.max(im.width, im.height)), w = Math.round(im.width * sc), h = Math.round(im.height * sc);
+  const cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d"); g.drawImage(im, 0, 0, w, h);
+  const d = g.getImageData(0, 0, w, h), p = d.data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const n = (y * w + x) * 4, L = 0.3 * p[n] + 0.59 * p[n + 1] + 0.11 * p[n + 2], a = L >= 185 ? 0 : L <= 120 ? 255 : Math.round((185 - L) * 255 / 65);
+    p[n + 3] = Math.min(p[n + 3], a);
+    if (p[n + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 < 0) return null;
+  /* Une seule couleur d'encre (la couleur moyenne) : image plus légère, trait plus net. */
+  let sr = 0, sgc = 0, sbc = 0, nn = 0;
+  for (let n = 0; n < p.length; n += 4) if (p[n + 3] > 160) { sr += p[n]; sgc += p[n + 1]; sbc += p[n + 2]; nn++; }
+  if (nn) { sr = Math.round(sr / nn); sgc = Math.round(sgc / nn); sbc = Math.round(sbc / nn); for (let n = 0; n < p.length; n += 4) { p[n] = sr; p[n + 1] = sgc; p[n + 2] = sbc; } }
+  g.putImageData(d, 0, 0);
+  const cw = x1 - x0 + 1, ch = y1 - y0 + 1, r = Math.min(1, maxW / cw), out = document.createElement("canvas");
+  out.width = Math.round(cw * r); out.height = Math.round(ch * r); out.getContext("2d").drawImage(cv, x0, y0, cw, ch, 0, 0, out.width, out.height);
+  return out.toDataURL("image/png");
+}
+/* ---------- Outils : une seule entrée pour les fonctions facultatives ---------- */
+function toolsView() {
+  const sealOn = S.seal && (S.seal.stamp || S.seal.sign || S.seal.rstamp || S.seal.rsign), blv = !!(S.opts && S.opts.bl);
+  const row = (id, ic, t, sub, right) => `<button class="item" id="${id}" style="margin-top:8px"><span><b>${ic} ${t}</b><br><span class="mut">${sub}</span></span><span class="amt">${right}</span></button>`;
+  dlgOpen(`<h2>Outils</h2>
+  <p class="mut">Ces outils sont facultatifs : utilisez seulement ceux qui vous servent.</p>
+  <h3 style="margin:14px 0 0">Suivre mon activité</h3>
+  ${row("t1", "📊", "Bilan du mois", "Facturé, encaissé, reste dû, et fichier Excel", "›")}
+  <h3 style="margin:16px 0 0">Mes documents</h3>
+  ${row("t2", "🖋️", "Cachet et signature", "Sur les factures et les reçus PDF", sealOn ? '<span class="tag ok">Activé</span> ›' : "›")}
+  <div class="item" style="margin-top:8px;cursor:default"><span><b>🚚 Bons de livraison</b><br><span class="mut">Bouton sur chaque facture client, et livraisons cochées article par article</span></span>
+  <label style="display:flex;align-items:center;gap:6px;margin:0;color:var(--ink)"><input type="checkbox" id="t3"${blv ? " checked" : ""} style="width:24px;height:24px;min-height:0"> ${blv ? "Activé" : "Non"}</label></div>
+  <p class="mut" style="margin-top:14px">D'autres outils viendront ici plus tard.</p>
+  <div class="acts"><button id="tno">Fermer</button></div>`);
+  $("#tno").onclick = dlgClose;
+  $("#t1").onclick = () => bilanView();
+  $("#t2").onclick = () => sealView();
+  $("#t3").onchange = e => { S.opts = Object.assign({}, S.opts || {}, { bl: e.target.checked }); save(); render(); toolsView(); };
+}
+function sealView(draft) {
+  const sl = draft || Object.assign({ stamp: "", sign: "", rstamp: "", rsign: "", inv: true, rec: true, sep: false }, S.seal || {});
+  const pv = function (src, empty) { return src ? `<div style="background:#fff;border-radius:12px;padding:10px;text-align:center"><img src="${src}" alt="" style="max-width:100%;max-height:130px"></div>` : `<div class="empty">${empty}</div>`; };
+  const pair = function (st, sg, pre) { return `<h3 style="margin:14px 0 6px">Cachet</h3>${pv(sl[st], "Aucun cachet")}
+  <div class="acts"><button id="${pre}cp">📷 Photo du cachet</button>${sl[st] ? `<button class="d" id="${pre}cx">Retirer</button>` : ""}</div>
+  <h3 style="margin:14px 0 6px">Signature</h3>${pv(sl[sg], "Aucune signature")}
+  <div class="acts"><button id="${pre}sd">✍️ Signer avec le doigt</button><button id="${pre}sp">📷 Photo</button>${sl[sg] ? `<button class="d" id="${pre}sx">Retirer</button>` : ""}</div>`; };
+  dlgOpen(`<h2>Cachet et signature</h2>
+  <p class="mut">Facultatif. Ils s'ajoutent en bas de vos factures et reçus PDF. Posez le cachet sur une feuille blanche et prenez la photo bien à plat, avec une bonne lumière.</p>
+  ${pair("stamp", "sign", "a")}
+  <h3 style="margin:18px 0 6px">Sur quels documents ?</h3>
+  <label class="chk"><input type="checkbox" id="ci"${sl.inv !== false ? " checked" : ""}> Sur les factures</label>
+  <label class="chk"><input type="checkbox" id="cr"${sl.rec !== false ? " checked" : ""}> Sur les reçus de paiement</label>
+  <label class="chk"><input type="checkbox" id="cs2"${sl.sep ? " checked" : ""}> La caisse a son propre cachet pour les reçus de paiement</label>
+  ${sl.sep ? `<div style="border-left:4px solid var(--g);padding-left:12px;margin-top:10px"><h3 style="margin:10px 0 0">Reçus de paiement : cachet de la caisse</h3>${pair("rstamp", "rsign", "b")}</div>` : ""}
+  <p class="mut">🔒 Toute personne qui ouvre votre compte peut faire des documents avec votre cachet. Protégez l'application avec un code PIN.</p>
+  <div class="acts"><button class="p" id="cok">Enregistrer</button><button id="cno">Annuler</button></div>
+  <input type="file" id="cf" accept="image/*" hidden>`);
+  let target = "stamp";
+  const keep = function () { sl.inv = $("#ci").checked; sl.rec = $("#cr").checked; sl.sep = $("#cs2").checked; };
+  const wire = function (pre, st, sg) {
+    on("#" + pre + "cp", function () { keep(); target = st; $("#cf").click(); });
+    on("#" + pre + "sp", function () { keep(); target = sg; $("#cf").click(); });
+    on("#" + pre + "cx", function () { keep(); sl[st] = ""; sealView(sl); });
+    on("#" + pre + "sx", function () { keep(); sl[sg] = ""; sealView(sl); });
+    on("#" + pre + "sd", function () { keep(); signPad(sl, sg); });
+  };
+  wire("a", "stamp", "sign"); wire("b", "rstamp", "rsign");
+  $("#cs2").onchange = function () { keep(); sealView(sl); };
+  $("#cf").onchange = function (e) {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const u = URL.createObjectURL(f), isStamp = /stamp$/.test(target);
+    loadImg(u).then(function (im) { const r = cleanSeal(im, isStamp ? 380 : 480); URL.revokeObjectURL(u);
+      if (!r) { alert("L'image est trop claire : rien n'a été trouvé. Reprenez la photo avec plus de lumière, sur une feuille blanche."); return; }
+      sl[target] = r; sealView(sl); }).catch(function () { alert("Cette image n'a pas pu être lue. Essayez une autre photo (JPG ou PNG)."); });
+  };
+  $("#cno").onclick = dlgClose;
+  $("#cok").onclick = function () { keep();
+    const any = sl.stamp || sl.sign || (sl.sep && (sl.rstamp || sl.rsign));
+    S.seal = any ? { stamp: sl.stamp || "", sign: sl.sign || "", inv: sl.inv, rec: sl.rec, sep: !!sl.sep, rstamp: sl.sep ? sl.rstamp || "" : "", rsign: sl.sep ? sl.rsign || "" : "" } : null;
+    dlgClose(); render(); save(); };
+}
+function signPad(sl, key) {
+  dlgOpen(`<h2>Signer avec le doigt</h2>
+  <p class="mut">${key === "rsign" ? "Signature de la caisse : signez" : "Signez"} dans le cadre blanc, comme sur du papier.</p>
+  <canvas id="pad" width="900" height="360" style="width:100%;background:#fff;border-radius:12px;touch-action:none;display:block"></canvas>
+  <div class="acts"><button class="p" id="pok">Valider</button><button id="pcl">Effacer</button><button id="pno">Retour</button></div>`);
+  const cv = $("#pad"), g = cv.getContext("2d"); let down = false, last = null, drawn = false;
+  g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = "#1b2a6b"; g.lineWidth = 7;
+  const pt = function (e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+  cv.onpointerdown = function (e) { down = true; last = pt(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {} };
+  cv.onpointermove = function (e) { if (!down) return; const q = pt(e); g.beginPath(); g.moveTo(last[0], last[1]); g.lineTo(q[0], q[1]); g.stroke(); last = q; drawn = true; };
+  cv.onpointerup = cv.onpointercancel = function () { down = false; };
+  $("#pcl").onclick = function () { g.clearRect(0, 0, cv.width, cv.height); drawn = false; };
+  $("#pno").onclick = function () { sealView(sl); };
+  $("#pok").onclick = function () {
+    if (!drawn) { alert("Signez d'abord dans le cadre blanc."); return; }
+    const w = document.createElement("canvas"); w.width = cv.width; w.height = cv.height; const gw = w.getContext("2d"); gw.fillStyle = "#fff"; gw.fillRect(0, 0, w.width, w.height); gw.drawImage(cv, 0, 0);
+    loadImg(w.toDataURL("image/png")).then(function (im) { const r = cleanSeal(im, 480); if (r) sl[key] = r; sealView(sl); });
+  };
+}
+/* ---------- Livraison cochée dans l'application (facultatif, avec l'option Bons de livraison) ---------- */
+function livre0(i) { return i.items.some(l => livre(l) > 0) || !!(S.opts && S.opts.blall); }
+function livBlock(i) {
+  const rest = aLivrer(i), qty = !(S.opts && S.opts.blmode === "case");
+  const rows = i.items.map((l, k) => { const d = livre(l), r = Math.max(0, l.q - d);
+    return `<div class="ln" style="grid-template-columns:auto minmax(0,1fr) ${qty ? "88px" : ""};align-items:center;border-bottom:1px solid var(--line)">
+      <input type="checkbox" class="lvc" data-k="${k}" ${r ? "" : "checked disabled"} style="width:22px;height:22px;min-height:0">
+      <span><b>${esc(l.d)}</b><br><span class="mut">${r ? `Livré ${d} sur ${l.q} · reste ${r}` : `Tout livré (${l.q})`}</span></span>
+      ${qty ? (r ? `<input type="number" class="lvq" data-k="${k}" min="0" max="${r}" inputmode="numeric" placeholder="${r}" aria-label="Quantité livrée aujourd'hui">` : "<span></span>") : ""}</div>`; }).join("");
+  const hist = {}; i.items.forEach(l => (l.lv || []).forEach(x => { (hist[x.t] = hist[x.t] || []).push(esc(l.d) + " " + x.q); }));
+  const hl = Object.keys(hist).sort().map(t => `${fd(t)} : ${hist[t].join(", ")}`);
+  return `<div style="margin-top:14px"><div class="sec" style="margin:0 0 6px"><h3>Livraison</h3><span class="tag ${rest ? "wait" : "ok"}">${rest ? "À livrer : " + rest : "Tout livré"}</span></div>
+  ${rest ? `<p class="mut" style="margin:0 0 6px">${qty ? "Cochez ce qui est livré en entier, ou écrivez la quantité livrée aujourd'hui." : "Cochez les articles livrés aujourd'hui."}</p>` : ""}
+  <div>${rows}</div>
+  ${hl.length ? `<p class="mut" style="margin:8px 0 0">Livraisons : ${hl.join(" · ")}</p>` : ""}
+  ${rest ? '<div class="acts"><button class="p" id="lvok">✓ Enregistrer la livraison</button></div>' : ""}
+  ${hl.length ? '<button class="lnk" id="lvx" style="margin-top:4px"><span>Annuler la dernière livraison</span><b>›</b></button>' : ""}</div>`;
+}
+function livWire(i, c, id) {
+  const raw = S.invoices.find(x => x.id === i.id); if (!raw) return;
+  document.querySelectorAll(".lvc").forEach(b => b.onchange = () => { const q = document.querySelector(`.lvq[data-k="${b.dataset.k}"]`); if (q) { q.value = b.checked ? q.max : ""; q.disabled = b.checked; } });
+  on("#lvok", () => {
+    const t = today(); let n = 0;
+    raw.items.forEach((l, k) => { const r = Math.max(0, l.q - livre(l)); if (!r) return;
+      const cb = document.querySelector(`.lvc[data-k="${k}"]`), qi = document.querySelector(`.lvq[data-k="${k}"]`);
+      let q = cb && cb.checked ? r : qi ? Math.floor(Number(qi.value) || 0) : 0; q = Math.min(Math.max(q, 0), r);
+      if (q > 0) { l.lv = (l.lv || []).concat([{ t, q }]); n += q; } });
+    if (!n) { alert("Cochez un article ou écrivez une quantité livrée."); return; }
+    save(); render(); invView(id);
+  });
+  on("#lvx", () => {
+    const ds = []; raw.items.forEach(l => (l.lv || []).forEach(x => ds.push(x.t))); if (!ds.length) return;
+    const last = ds.sort().pop();
+    if (!confirm("Annuler la livraison du " + fd(last) + " ?\n\nLes quantités notées ce jour-là seront retirées.")) return;
+    raw.items.forEach(l => { if (Array.isArray(l.lv)) { const k = l.lv.map(x => x.t).lastIndexOf(last); if (k >= 0) l.lv.splice(k, 1); if (!l.lv.length) delete l.lv; } });
+    save(); render(); invView(id);
+  });
+}
+async function deliveryPdf(i, c) {
+  if (!newDoc()) return null;
+  const k = await pageKit(), M = k.M, R = k.R, ar = hasAr(S.shop || "");
+  k.box(0, 0, k.W, 14, "#0f4c45");
+  k.y = 90;
+  k.t(S.shop || "Carnet Clair", ar ? R : M, k.y, { size: 40, bold: true, color: "#0f4c45", align: ar ? "right" : "left", max: 520 });
+  k.y += 56; k.t("BON DE LIVRAISON", M, k.y, { size: 30, bold: true }); k.t("N° BL-" + i.no, R, k.y, { size: 24, bold: true, align: "right" });
+  k.y += 44; k.t("Facture " + i.no + " du " + fd(i.date), M, k.y, { size: 22, color: "#444" }); { const ds0 = []; i.items.forEach(l => (l.lv || []).forEach(x => ds0.push(x.t))); const l0 = ds0.sort().pop(); k.t(l0 ? "Livré le : " + fd(l0) : "Livré le : ____ / ____ / ________", R, k.y, { size: 22, color: "#444", align: "right" }); }
+  k.y += 40; k.t("Livraison :  ☐ complète    ☐ partielle, n° ____", M, k.y, { size: 22, color: "#444" });
+  k.y += 56; k.t("Client", M, k.y, { size: 20, color: "#777" }); k.y += 36;
+  k.wrap(c.name, k.W - 2 * M, 30, true).forEach(function (ln) { k.t(ln, hasAr(ln) ? R : M, k.y, { size: 30, bold: true, align: hasAr(ln) ? "right" : "left" }); k.y += 40; });
+  if (c.phone) { k.t(c.phone, M, k.y, { size: 22, color: "#444" }); k.y += 34; }
+  k.y += 12; k.hr("#0f4c45", 3); k.y += 38;
+  /* Sans les prix. Livraison en plusieurs fois : « Livré ce jour » et « Reste à livrer » se remplissent à la main. */
+  const xR = R, xL = R - 170, xC = R - 340, artW = xC - M - 150;
+  k.t("Article", M, k.y, { size: 22, bold: true }); k.t("Commandé", xC, k.y, { size: 22, bold: true, align: "right" });
+  k.t("Livré ce jour", xL, k.y, { size: 22, bold: true, align: "right" }); k.t("Reste à livrer", xR, k.y, { size: 22, bold: true, align: "right" });
+  k.y += 14; k.hr(); k.y += 40;
+  let nb = 0;
+  /* Si des livraisons sont notées dans l'application, le bon reprend la dernière : livré ce jour-là et reste. */
+  const ds = []; i.items.forEach(l => (l.lv || []).forEach(x => ds.push(x.t))); const last = ds.sort().pop();
+  i.items.forEach(function (l) {
+    const lines = k.wrap(l.d, artW + 120, 24, false); k.need(lines.length * 32 + 28);
+    lines.forEach(function (ln, n) { k.t(ln, M, k.y + n * 32, { size: 24 }); });
+    k.t(String(l.q), xC, k.y, { size: 24, bold: true, align: "right" });
+    if (last) { const jour = (l.lv || []).filter(x => x.t === last).reduce((a, x) => a + x.q, 0);
+      k.t(String(jour), xL, k.y, { size: 24, bold: true, align: "right" }); k.t(String(Math.max(0, l.q - livre(l))), xR, k.y, { size: 24, bold: true, align: "right" }); }
+    else { k.t("________", xL, k.y, { size: 22, color: "#999", align: "right" }); k.t("________", xR, k.y, { size: 22, color: "#999", align: "right" }); }
+    k.y += lines.length * 32 + 22; nb += Number(l.q) || 0;
+  });
+  k.need(330); k.hr(); k.y += 40;
+  k.t(i.items.length + " article" + (i.items.length > 1 ? "s" : "") + " · " + nb + " unité" + (nb > 1 ? "s" : "") + " commandées au total", M, k.y, { size: 22, color: "#444" });
+  k.y += 34; k.t("Livraison en plusieurs fois : un bon par livraison, à garder signé avec la facture.", M, k.y, { size: 20, color: "#777" });
+  k.y += 50;
+  const bw = (k.W - 2 * M - 30) / 2, top = k.y;
+  [["Livré par", M], ["Reçu par (le client)", M + bw + 30]].forEach(function (b) {
+    k.box(b[1], top, bw, 3, "#0f4c45"); k.t(b[0], b[1], top + 38, { size: 22, bold: true, color: "#0f4c45" });
+    k.t("Nom : ______________________", b[1], top + 84, { size: 20, color: "#444" });
+    k.t("Signature :", b[1], top + 130, { size: 20, color: "#444" });
+  });
+  k.y = top + 140;
+  await sealBlock(k, "inv");
+  return k.finish();
+}
+function pdfFile(doc, name) { return new File([doc.output("blob")], name, { type: "application/pdf" }); }
+function saveFile(file) {
+  const a = document.createElement("a"), u = URL.createObjectURL(file);
+  a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+}
+async function sharePdf(file, text, tel) {
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text }); return; } }
+  catch (e) { if (e && e.name === "AbortError") return; }
+  saveFile(file);
+  dlgOpen(`<h2>PDF enregistré</h2><p class="mut">Le fichier ${esc(file.name)} est dans Téléchargements. Ouvrez WhatsApp, appuyez sur le trombone, puis Document, et choisissez-le.</p>
+  <div class="acts"><button class="p" id="wo">Ouvrir WhatsApp</button><button id="no">Fermer</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#wo").onclick = () => { const a = document.createElement("a"); a.href = "https://wa.me/" + (tel || "") + "?text=" + encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); };
+}
+/* Envois WhatsApp déjà faits (retenus sur ce téléphone) : alerte avant un nouvel envoi du même document. */
+const sentKey = () => "cc_sent_" + (user ? user.id : "");
+function sentLog() { try { return JSON.parse(localStorage.getItem(sentKey()) || "{}"); } catch (e) { return {}; } }
+/* Un document déjà envoyé : au lieu d'une fenêtre « OK / Annuler » (qui fait bloquer WhatsApp par Chrome),
+   on affiche l'avertissement sous le bouton ; un deuxième appui sur le même bouton envoie quand même. */
+function sentWarn(key, label, tel) {
+  const l = sentLog()[key] || []; if (!l.length) return "";
+  const last = l[l.length - 1], d = new Date(last.t);
+  const when = fd(d.toISOString().slice(0, 10)) + " à " + String(d.getHours()).padStart(2, "0") + "h" + String(d.getMinutes()).padStart(2, "0");
+  return "Déjà envoyé" + (l.length > 1 ? " " + l.length + " fois" : "") + " : " + label + ". Dernier envoi le " + when + (last.tel ? ", au " + last.tel : "") + "." + ((last.tel || "") === (tel || "") ? " C'est le même numéro." : "");
+}
+function markSent(key, tel) {
+  const log = sentLog(), l = log[key] || [];
+  l.push({ t: Date.now(), tel: tel || "" }); log[key] = l.slice(-5);
+  const keys = Object.keys(log); if (keys.length > 800) keys.sort((a, b) => log[a][log[a].length - 1].t - log[b][log[b].length - 1].t).slice(0, keys.length - 800).forEach(k => delete log[k]);
+  try { localStorage.setItem(sentKey(), JSON.stringify(log)); } catch (e) {}
+}
+function armSend(btn, key, label, tel) {
+  const w = sentWarn(key, label, tel);
+  if (w && btn && btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1";
+    let m = btn.parentNode.querySelector(".sentw");
+    if (!m) { m = document.createElement("p"); m.className = "mut c-o sentw"; m.style.cssText = "width:100%;margin:4px 0"; btn.parentNode.insertBefore(m, btn); }
+    m.textContent = "⚠️ " + w + " Touchez encore ce bouton pour l'envoyer quand même.";
+    return false;
+  }
+  markSent(key, tel); return true;
+}
+function showReceipt(pid, again) {
+  const p = S.payments.find(x => x.id === pid); if (!p) return;
+  const c = S.clients.find(x => x.id === p.cid); if (!c) return;
+  const x = calc(c.id), tel = (c.phone || "").replace(/\D/g, ""), fname = "recu-" + p.date + "-" + p.id.slice(0, 6) + ".pdf";
+  dlgOpen(`<h2>${again ? "Reçu de paiement" : "Paiement enregistré"}</h2><p class="mut">${esc(c.name)} · ${fmt(p.amt)} · ${fd(p.date)}<br>Reste à payer : ${fmt(x.due)}</p>
+  <div class="acts"><button class="p" id="rw">📲 Envoyer le reçu PDF sur WhatsApp</button><button id="rd">Télécharger le reçu PDF</button><button id="no">Fermer</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#rd").onclick = async () => { const d = await receiptPdf(p, c); if (d) saveFile(pdfFile(d, fname)); };
+  $("#rw").onclick = async ev => { if (!armSend(ev.currentTarget, "pay:" + p.id, "reçu de " + fmt(p.amt) + " du " + fd(p.date) + " (PDF)", tel)) return; const d = await receiptPdf(p, c); if (d) sharePdf(pdfFile(d, fname), `Bonjour ${c.name}, voici votre reçu de paiement de ${fmt(p.amt)} du ${fd(p.date)}. Reste à payer : ${fmt(x.due)}. Merci !`, tel); };
+}
+
+/* ---------- Mot de passe oublié / changement ---------- */
+function renderReset() {
+  app(`<div class="top"><h1>Carnet Clair</h1></div>
+  <div class="hero"><small>Mot de passe oublié</small><div class="big" style="font-size:22px">Recevez un lien par e-mail</div></div>
+  <label for="re">Votre adresse e-mail</label><input id="re" type="email" autocomplete="email" inputmode="email">
+  <p class="mut" id="rm"></p>
+  <div class="acts"><button class="p" id="rgo">Envoyer le lien</button><button id="rbk">Retour</button></div>`);
+  $("#rbk").onclick = () => renderAuth("in");
+  $("#rgo").onclick = async () => {
+    const email = $("#re").value.trim(), m = $("#rm");
+    if (!email) { m.textContent = "Entrez votre adresse e-mail."; return; }
+    $("#rgo").disabled = true; m.textContent = "Un instant…";
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    $("#rgo").disabled = false;
+    m.textContent = error ? "Échec : " + error.message : "Si un compte existe avec cette adresse, un e-mail avec un lien vient d'être envoyé. Regardez aussi dans les spams.";
+  };
+}
+function renderNewPassword() {
+  app(`<div class="top"><h1>Carnet Clair</h1></div>
+  <div class="hero"><small>Nouveau mot de passe</small><div class="big" style="font-size:22px">Choisissez-en un nouveau</div></div>
+  <label for="n1">Nouveau mot de passe (8 caractères minimum)</label><input id="n1" type="password" autocomplete="new-password">
+  <label for="n2">Répétez-le</label><input id="n2" type="password" autocomplete="new-password">
+  <p class="mut" id="nm"></p>
+  <div class="acts"><button class="p" id="ngo">Enregistrer</button></div>`);
+  $("#ngo").onclick = async () => {
+    const p1 = $("#n1").value, p2 = $("#n2").value, m = $("#nm");
+    if (p1.length < 8) { m.textContent = "8 caractères au minimum."; return; }
+    if (p1 !== p2) { m.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
+    $("#ngo").disabled = true; m.textContent = "Un instant…";
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) { $("#ngo").disabled = false; m.textContent = "Échec : " + error.message; return; }
+    recovering = false;
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    loadAll(true);
+  };
+}
+function changePassword() {
+  dlgOpen(`<h2>Changer le mot de passe</h2>
+  <label for="c0">Mot de passe actuel</label><input id="c0" type="password" autocomplete="current-password">
+  <label for="c1">Nouveau mot de passe (8 caractères minimum)</label><input id="c1" type="password" autocomplete="new-password">
+  <label for="c2">Répétez-le</label><input id="c2" type="password" autocomplete="new-password">
+  <p class="mut" id="cm"></p>
+  <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#ok").onclick = async () => {
+    const p0 = $("#c0").value, p1 = $("#c1").value, p2 = $("#c2").value, m = $("#cm");
+    if (!p0) { m.textContent = "Entrez votre mot de passe actuel."; return; }
+    if (p1.length < 8) { m.textContent = "8 caractères au minimum."; return; }
+    if (p1 !== p2) { m.textContent = "Les deux mots de passe ne sont pas identiques."; return; }
+    if (p1 === p0) { m.textContent = "Le nouveau mot de passe doit être différent de l'actuel."; return; }
+    m.textContent = "Un instant…"; $("#ok").disabled = true;
+    const chk = await sb.auth.signInWithPassword({ email: user.email, password: p0 });
+    if (chk.error) { $("#ok").disabled = false; m.textContent = "Mot de passe actuel incorrect."; return; }
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    $("#ok").disabled = false;
+    if (error) { m.textContent = "Échec : " + error.message; return; }
+    dlgClose(); alert("Mot de passe changé.");
+  };
+}
+
+/* ---------- Code PIN (sur cet appareil) ---------- */
+const pinKey = () => "cc_pin_" + (user ? user.id : "");
+function getPin() { try { const v = localStorage.getItem(pinKey()); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+function setPinRec(rec) { try { if (rec) localStorage.setItem(pinKey(), JSON.stringify(rec)); else localStorage.removeItem(pinKey()); return true; } catch (e) { return false; } }
+async function hashPin(pin, salt) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin));
+  return Array.from(new Uint8Array(b)).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+const okPin = p => /^[0-9]{4,6}$/.test(p);
+function renderLock() {
+  app(`<div class="top"><h1>Carnet Clair</h1></div>
+  <div class="hero"><small>Application verrouillée</small><div class="big" style="font-size:22px">Entrez votre code PIN</div></div>
+  <label for="pn">Code PIN</label><input id="pn" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+  <p class="mut" id="pm"></p>
+  <div class="acts"><button class="p" id="pgo">Déverrouiller</button><button id="pfo">Code oublié ? Se déconnecter</button></div>`);
+  const go = async () => {
+    const rec = getPin(), m = $("#pm"), v = $("#pn").value.trim();
+    if (!rec) { locked = false; if (!lastSig) loadAll(true); else render(); return; }
+    if (!v) { m.textContent = "Entrez votre code PIN."; return; }
+    if ((await hashPin(v, rec.salt)) === rec.hash) { rec.fails = 0; setPinRec(rec); locked = false; if (!lastSig) loadAll(true); else render(); return; } /* ouvert sans réseau : les données (copie du téléphone) n'étaient pas encore chargées */
+    rec.fails = (rec.fails || 0) + 1;
+    if (rec.fails >= 5) { setPinRec(null); locked = false; alert("5 codes incorrects : vous êtes déconnecté. Reconnectez-vous avec votre e-mail et votre mot de passe."); sb.auth.signOut(); return; }
+    setPinRec(rec); $("#pn").value = ""; m.textContent = "Code incorrect. Il reste " + (5 - rec.fails) + " essai(s).";
+  };
+  $("#pgo").onclick = go;
+  $("#pn").onkeydown = e => { if (e.key === "Enter") go(); };
+  $("#pfo").onclick = () => { if (confirm("Vous allez être déconnecté. Il faudra retaper votre e-mail et votre mot de passe, puis choisir un nouveau code. Continuer ?")) { setPinRec(null); locked = false; sb.auth.signOut(); } };
+  setTimeout(() => { const i = $("#pn"); if (i) i.focus(); }, 50);
+}
+function pinSettings() {
+  const rec = getPin();
+  if (!rec) return pinSetForm();
+  dlgOpen(`<h2>Code PIN</h2><p class="mut">Le code PIN est activé sur ce téléphone. Il est demandé à l'ouverture de l'application et après 2 minutes passées ailleurs.</p>
+  <label for="q0">Code actuel</label><input id="q0" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+  <p class="mut" id="qm"></p>
+  <div class="acts"><button class="p" id="qch">Changer le code</button><button class="d" id="qoff">Désactiver</button><button id="no">Fermer</button></div>`);
+  $("#no").onclick = dlgClose;
+  const check = async () => { const v = $("#q0").value.trim(); if (v && (await hashPin(v, rec.salt)) === rec.hash) return true; $("#qm").textContent = "Code actuel incorrect."; return false; };
+  $("#qch").onclick = async () => { if (await check()) pinSetForm(); };
+  $("#qoff").onclick = async () => { if (await check()) { setPinRec(null); dlgClose(); alert("Code PIN désactivé sur ce téléphone."); } };
+}
+function pinSetForm() {
+  dlgOpen(`<h2>Choisir un code PIN</h2><p class="mut">4 à 6 chiffres. Il protège l'application sur <b>ce téléphone</b> seulement. Évitez 0000, 1234 ou votre date de naissance.</p>
+  <label for="q1">Nouveau code</label><input id="q1" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+  <label for="q2">Répétez-le</label><input id="q2" type="password" inputmode="numeric" autocomplete="off" maxlength="6">
+  <p class="mut" id="qm"></p>
+  <div class="acts"><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#ok").onclick = async () => {
+    const a = $("#q1").value.trim(), b = $("#q2").value.trim(), m = $("#qm");
+    if (!okPin(a)) { m.textContent = "Le code doit avoir 4 à 6 chiffres."; return; }
+    if (/^(\d)\1+$/.test(a) || "0123456789".indexOf(a) > -1 || "9876543210".indexOf(a) > -1) { m.textContent = "Code trop facile à deviner. Choisissez-en un autre."; return; }
+    if (a !== b) { m.textContent = "Les deux codes ne sont pas identiques."; return; }
+    const salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x => x.toString(16).padStart(2, "0")).join("");
+    if (!setPinRec({ salt, hash: await hashPin(a, salt), fails: 0 })) { m.textContent = "Impossible d'enregistrer le code sur ce téléphone (navigation privée ?)."; return; }
+    dlgClose(); alert("Code PIN activé sur ce téléphone.");
+  };
+}
+
+/* ---------- Code Authenticator (deuxième facteur) ---------- */
+async function mfaGate() { mfaPending = true; const ok = await mfaGate0(); if (ok) mfaPending = false; return ok; }
+async function mfaGate0() {
+  let lv;
+  try { lv = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); } catch (e) { return true; }
+  if (lv.error || !lv.data || lv.data.nextLevel !== "aal2" || lv.data.currentLevel === "aal2") return true;
+  try {
+    const f = await sb.auth.mfa.listFactors();
+    if (f.error) throw f.error;
+    const t = f.data && f.data.totp && f.data.totp.find(x => x.status === "verified");
+    if (!t) return true;
+    renderMfa(t.id); return false;
+  } catch (e) {
+    app(`<div class="top"><h1>Carnet Clair</h1></div><div class="empty">Vérification du code Authenticator impossible. Vérifiez la connexion Internet.</div>
+    <div class="acts"><button class="p" id="rt">Réessayer</button><button id="lo">Se déconnecter</button></div>`);
+    $("#rt").onclick = async () => { if (await mfaGate()) { locked = false; loadAll(true); } };
+    $("#lo").onclick = () => sb.auth.signOut();
+    return false;
+  }
+}
+/* L'Administration exige une connexion validée par le code (aal2) : sinon on le demande ici. */
+async function adminStepUp() {
+  let t = null;
+  try {
+    const f = await sb.auth.mfa.listFactors();
+    if (f.error) { alert(errTxt(f.error)); return; }
+    t = f.data && f.data.totp && f.data.totp.find(x => x.status === "verified");
+  } catch (e) { alert("Vérification impossible. Vérifiez la connexion Internet."); return; }
+  if (!t) { alert("L'Administration exige le code Authenticator. Activez-le d'abord : Réglages, puis Code Authenticator."); return; }
+  dlgOpen(`<h2>Code Authenticator</h2><p class="mut">L'Administration demande le code de « Carnet Clair » affiché dans Google Authenticator.</p>
+  <label for="mv">Code à 6 chiffres</label><input id="mv" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <p class="mut" id="mm"></p>
+  <div class="acts"><button class="p" id="ok">Valider</button><button id="no">Annuler</button></div>`);
+  $("#no").onclick = dlgClose;
+  $("#ok").onclick = async () => {
+    const code = $("#mv").value.replace(/\D/g, ""), m = $("#mm");
+    if (code.length !== 6) { m.textContent = "Le code a 6 chiffres."; return; }
+    $("#ok").disabled = true; m.textContent = "Un instant…";
+    const err = await mfaVerify(t.id, code);
+    $("#ok").disabled = false;
+    if (err) { m.textContent = "Code refusé. Attendez le code suivant et réessayez."; $("#mv").value = ""; return; }
+    adminView();
+  };
+}
+async function mfaVerify(factorId, code) {
+  const c = await sb.auth.mfa.challenge({ factorId });
+  if (c.error) return c.error;
+  const v = await sb.auth.mfa.verify({ factorId, challengeId: c.data.id, code });
+  return v.error || null;
+}
+function renderMfa(factorId) {
+  app(`<div class="top"><h1>Carnet Clair</h1></div>
+  <div class="hero"><small>Vérification en deux étapes</small><div class="big" style="font-size:22px">Code de l'application Authenticator</div></div>
+  <label for="mc">Code à 6 chiffres</label><input id="mc" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <p class="mut" id="mm">Ouvrez Google Authenticator et tapez le code de « Carnet Clair ».</p>
+  <div class="acts"><button class="p" id="mgo">Valider</button><button id="mlo">Se déconnecter</button></div>`);
+  const go = async () => {
+    const code = $("#mc").value.replace(/\D/g, ""), m = $("#mm");
+    if (code.length !== 6) { m.textContent = "Le code a 6 chiffres."; return; }
+    $("#mgo").disabled = true; m.textContent = "Un instant…";
+    const err = await mfaVerify(factorId, code);
+    $("#mgo").disabled = false;
+    if (err) { m.textContent = "Code refusé. Attendez le code suivant et réessayez."; $("#mc").value = ""; return; }
+    mfaPending = false; locked = false; loadAll(true);
+  };
+  $("#mgo").onclick = go;
+  $("#mc").onkeydown = e => { if (e.key === "Enter") go(); };
+  $("#mlo").onclick = () => sb.auth.signOut();
+}
+async function mfaSettings() {
+  const f = await sb.auth.mfa.listFactors();
+  if (f.error) { alert(errTxt(f.error)); return; }
+  const all = (f.data && f.data.all) || [];
+  const ver = all.find(x => x.factor_type === "totp" && x.status === "verified");
+  if (ver) {
+    dlgOpen(`<h2>Code Authenticator</h2><p class="mut">Activé. Il est demandé à chaque nouvelle connexion de ce compte.</p>
+    <div class="acts"><button id="no">Fermer</button><button class="d" id="moff">Désactiver</button></div>`);
+    $("#no").onclick = dlgClose;
+    $("#moff").onclick = async () => {
+      if (!confirm("Désactiver le code Authenticator ? Votre compte administrateur sera moins protégé.")) return;
+      const r = await sb.auth.mfa.unenroll({ factorId: ver.id });
+      if (r.error) { alert(errTxt(r.error)); return; }
+      dlgClose(); alert("Code Authenticator désactivé. Supprimez aussi « Carnet Clair » dans l'application Authenticator.");
+    };
+    return;
+  }
+  for (const x of all) { if (x.status !== "verified") await sb.auth.mfa.unenroll({ factorId: x.id }); }
+  const e = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Carnet Clair administrateur" });
+  if (e.error) { alert(errTxt(e.error)); return; }
+  const fid = e.data.id, secret = e.data.totp.secret, qr = e.data.totp.qr_code;
+  dlgOpen(`<h2>Activer le code Authenticator</h2>
+  <p class="mut">1. Ouvrez Google Authenticator, appuyez sur <b>+</b>, puis <b>Saisir une clé de configuration</b>. Nom : <b>Carnet Clair</b>. Clé :</p>
+  <p class="amt" style="word-break:break-all;user-select:all">${esc(secret)}</p>
+  <div class="acts" style="margin-top:0"><button id="mcp">Copier la clé</button></div>
+  ${qr ? `<p class="mut">Ou scannez ce code depuis un autre téléphone :</p><img alt="Code QR" src="${esc(qr)}" style="width:180px;height:180px;background:#fff;border-radius:8px;padding:6px">` : ""}
+  <p class="mut">2. Notez cette clé sur papier, en lieu sûr : elle permet de recréer le code si vous perdez le téléphone.</p>
+  <label for="mv">3. Tapez le code à 6 chiffres affiché</label><input id="mv" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+  <p class="mut" id="mm"></p>
+  <div class="acts"><button class="p" id="ok">Activer</button><button id="no">Annuler</button></div>`);
+  $("#mcp").onclick = () => { try { navigator.clipboard.writeText(secret); $("#mcp").textContent = "Copiée"; } catch (x) {} };
+  $("#no").onclick = async () => { dlgClose(); await sb.auth.mfa.unenroll({ factorId: fid }); };
+  $("#ok").onclick = async () => {
+    const code = $("#mv").value.replace(/\D/g, ""), m = $("#mm");
+    if (code.length !== 6) { m.textContent = "Le code a 6 chiffres."; return; }
+    m.textContent = "Un instant…";
+    const err = await mfaVerify(fid, code);
+    if (err) { m.textContent = "Code refusé. Vérifiez la clé dans Authenticator et attendez le code suivant."; return; }
+    dlgClose(); alert("Code Authenticator activé. Il sera demandé à chaque nouvelle connexion.");
+  };
+}
+
+/* ---------- Démarrage ---------- */
+function boot() {
+  if (SUPABASE_URL.indexOf("VOTRE") > -1 || typeof supabase === "undefined") {
+    app('<div class="empty">Configuration manquante : ouvrez index.html et remplacez SUPABASE_URL et SUPABASE_KEY (voir GUIDE.md).</div>'); return;
+  }
+  const sm = location.hash.match(/^#\/r\/([0-9a-fA-F-]{36})$/);
+  if (sm) { statementBoot(sm[1]); return; }
+  sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  /* Ouverture sans réseau : on affiche tout de suite la dernière copie gardée sur ce téléphone (lecture seule). */
+  let bootOff = false;
+  if (!navigator.onLine) { let lu = null; try { lu = JSON.parse(localStorage.getItem(lastUserKey) || "null"); } catch (e) {}
+    if (lu && readSnap(lu.id)) { user = lu; bootOff = true; locked = !!getPin(); setTimeout(() => locked ? render() : loadAll(true), 0); } }
+  /* Réseau annoncé mais inutilisable : la vérification du compte peut rester sans réponse. Après 4 s on prévient, après 10 s on ouvre la copie du téléphone. */
+  let authSeen = bootOff;
+  if (!bootOff) { let lu2 = null; try { lu2 = JSON.parse(localStorage.getItem(lastUserKey) || "null"); } catch (e) {}
+    if (lu2 && readSnap(lu2.id)) {
+      setTimeout(() => { const el = $("#app"); if (!authSeen && el && el.textContent.trim() === "Chargement…") app('<p class="mut">Chargement…</p><p class="mut" style="font-size:13px">Connexion lente. La dernière copie de vos données s\'affichera dans quelques secondes si le réseau ne répond pas.</p>'); }, 4000);
+      setTimeout(() => { if (authSeen) return; wdFired = true; forceOff = true; bootOff = true; user = lu2; locked = !!getPin(); locked ? render() : loadAll(true); }, 10000);
+    } }
+  sb.auth.onAuthStateChange((ev, s) => {
+    authSeen = true;
+    const u = s && s.user ? s.user : null, changed = (u ? u.id : null) !== (user ? user.id : null);
+    if (wdFired && u && user && u.id === user.id && ev === "INITIAL_SESSION") { wdFired = false; forceOff = false; if (!locked && !mfaPending) refreshQuiet(); return; } /* le réseau a fini par répondre : on met à jour sans rouvrir le code PIN */
+    if (ev === "PASSWORD_RECOVERY") recovering = true;
+    if (recovering && u) { user = u; setTimeout(renderNewPassword, 0); return; }
+    if (ev === "SIGNED_OUT") { forgetDevice(); offline = false; } /* déconnexion : la copie du téléphone est effacée */
+    if (!changed && ev !== "INITIAL_SESSION") return;
+    if (!u && ev === "INITIAL_SESSION" && bootOff) return; /* sans réseau : on garde la copie du téléphone affichée */
+    user = u;
+    setTimeout(async () => {
+      if (user) {
+        if (!(await mfaGate())) return;
+        locked = ev === "INITIAL_SESSION" && !!getPin();
+        loadAll(true);
+      }
+      else { mfaPending = false; S = { clients: [], invoices: [], payments: [], cur: "GNF", shop: "", trash: { invoices: [], payments: [] }, counters: {} }; sub = null; isAdm = false; cid = null; renderAuth(); }
+    }, 0);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (user && !locked && !mfaPending && getPin() && hiddenAt && Date.now() - hiddenAt > 120000) { locked = true; if ($("#dlg").open) $("#dlg").close(); render(); return; }
+    if (user && !locked && !mfaPending && !$("#dlg").open) refreshQuiet();
+  });
+  /* Toutes les 2 minutes, si l'application est ouverte et qu'aucune fenêtre n'est en cours : voir ce que l'autre téléphone a enregistré. */
+  setInterval(() => { if (!document.hidden && user && !locked && !mfaPending && !$("#dlg").open) refreshQuiet(); }, 120000);
+}
+boot();
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+</script>
+</body>
+</html>
