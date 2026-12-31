@@ -15,11 +15,13 @@ self.addEventListener('fetch', function (e) {
   var u = new URL(req.url);
   if (/supabase\.co$/.test(u.hostname)) return;
   if (u.origin === location.origin) {
+    // L'accueil a sa propre copie ; une autre page (cgu.html) garde la sienne et ne remplace plus l'accueil.
+    var cle = req.mode !== 'navigate' ? req : /\/(index\.html)?$/.test(u.pathname) ? './' : u.origin + u.pathname;
     e.respondWith(fetch(req).then(function (res) {
-      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req.mode === 'navigate' ? './' : req, copy); }); }
+      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(cle, copy); }); }
       return res;
     }).catch(function () {
-      return caches.match(req.mode === 'navigate' ? './' : req, { ignoreSearch: true }).then(function (r) {
+      return caches.match(cle, { ignoreSearch: true }).then(function (r) {
         return r || caches.match('./index.html');
       }).then(function (r) {
         return r || new Response('Pas de connexion internet. Reconnectez-vous puis rechargez la page.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
