@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2027-01-01">
+<meta name="carnet-clair-version" content="2027-01-02">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -82,6 +82,11 @@ td:last-child,th:last-child{text-align:right}
 main.hasnav{padding-bottom:104px}
 body.kb .nav{display:none}
 [hidden]{display:none!important}
+/* Livraison : case verte = déjà livré, case orange = coché maintenant, pas encore enregistré. */
+.lvc{appearance:none;-webkit-appearance:none;display:grid;place-content:center;width:32px;height:32px;min-height:0;padding:0;margin:0 4px 0 0;border:2px solid var(--mut);border-radius:9px;background:var(--card);cursor:pointer}
+.lvc::before{content:"";width:20px;height:20px;background:var(--bg);clip-path:polygon(14% 47%,2% 61%,39% 95%,98% 20%,84% 8%,37% 68%);transform:scale(0)}
+.lvc:checked{background:var(--o);border-color:var(--o)}.lvc:checked::before{transform:scale(1)}
+.lvc:checked:disabled{background:var(--g);border-color:var(--g);opacity:1;cursor:default}
 .chk{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px}
 .chk input{width:auto;min-height:0;margin-top:4px}
 @media print{body>*:not(dialog){display:none!important}body *{visibility:hidden}#inv,#inv *{visibility:visible}dialog{position:static!important;inset:auto!important;margin:0!important;max-height:none!important;height:auto!important;overflow:visible!important;border:0!important;width:100%!important;max-width:none!important;padding:0!important;background:#fff!important;transform:none!important}dialog::backdrop{display:none}#inv{position:static;width:100%;color:#000}#inv .wrap{overflow:visible!important}#inv table{page-break-inside:auto}#inv tr{page-break-inside:avoid}}
@@ -1553,28 +1558,38 @@ function livBlock(i) {
   const rest = aLivrer(i), qty = !(S.opts && S.opts.blmode === "case");
   const rows = i.items.map((l, k) => { const d = livre(l), r = Math.max(0, l.q - d);
     return `<div class="ln" style="grid-template-columns:auto minmax(0,1fr) ${qty ? "88px" : ""};align-items:center;border-bottom:1px solid var(--line)">
-      <input type="checkbox" class="lvc" data-k="${k}" ${r ? "" : "checked disabled"} style="width:22px;height:22px;min-height:0">
-      <span><b>${esc(l.d)}</b><br><span class="mut">${r ? `Livré ${d} sur ${l.q} · reste ${r}` : `Tout livré (${l.q})`}</span></span>
+      <input type="checkbox" class="lvc" data-k="${k}" ${r ? "" : "checked disabled"} aria-label="Livré en entier : ${esc(l.d)}">
+      <span><b>${esc(l.d)}</b><br><span class="mut"${r ? "" : ' style="color:var(--g);font-weight:600"'}>${r ? `Livré ${d} sur ${l.q} · reste ${r}` : `Tout livré (${l.q})`}</span></span>
       ${qty ? (r ? `<input type="number" class="lvq" data-k="${k}" min="0" max="${r}" inputmode="numeric" placeholder="Qté" aria-label="Quantité livrée aujourd'hui">` : "<span></span>") : ""}</div>`; }).join("");
   const hl = livs(i).map(d => `n° ${d.num}, ${fd(d.t)} : ` + Object.keys(d.q).map(k => esc(i.items[k].d) + " " + d.q[k]).join(", "));
   return `<div style="margin-top:14px"><div class="sec" style="margin:0 0 6px"><h3>Livraison</h3><span class="tag ${rest ? "wait" : "ok"}">${rest ? "À livrer : " + rest : "Tout livré"}</span></div>
+  <p id="lvst" data-inv="${i.id}" role="status" hidden style="margin:0 0 8px;padding:8px 12px;border-radius:10px;font-weight:600"></p>
   ${rest ? `<p class="mut" style="margin:0 0 6px">${qty ? "Cochez ce qui est livré en entier, ou écrivez la quantité livrée aujourd'hui." : "Cochez les articles livrés aujourd'hui."}</p>` : ""}
   <div>${rows}</div>
   ${hl.length ? `<p class="mut" style="margin:8px 0 0">Livraisons notées :<br>${hl.join("<br>")}</p>` : ""}
-  ${rest ? '<div class="acts"><button class="p" id="lvok">✓ Enregistrer la livraison</button></div>' : ""}
+  ${rest ? '<div class="acts"><button class="p" id="lvok" disabled style="opacity:.45">✓ Enregistrer la livraison</button></div>' : ""}
   ${hl.length ? '<button class="lnk" id="lvx" style="margin-top:4px"><span>Annuler la dernière livraison</span><b>›</b></button>' : ""}</div>`;
 }
 function livWire(i, c, id) {
   const raw = S.invoices.find(x => x.id === i.id); if (!raw) return;
-  document.querySelectorAll(".lvc").forEach(b => b.onchange = () => { const q = document.querySelector(`.lvq[data-k="${b.dataset.k}"]`); if (q) { q.value = b.checked ? q.max : ""; q.disabled = b.checked; } });
+  document.querySelectorAll(".lvc").forEach(b => b.onchange = () => { const q = document.querySelector(`.lvq[data-k="${b.dataset.k}"]`); if (q) { q.value = b.checked ? q.max : ""; q.disabled = b.checked; } maj(); });
+  /* Le bouton ne s'allume que si quelque chose est coché ou écrit : un deuxième appui ne peut plus afficher un message inquiétant. */
+  const maj = () => { const b = $("#lvok"); if (!b) return; const ok = !![...document.querySelectorAll(".lvc")].some(x => x.checked && !x.disabled) || [...document.querySelectorAll(".lvq")].some(x => Number(x.value) > 0); b.disabled = !ok; b.style.opacity = ok ? "" : ".45"; };
+  document.querySelectorAll(".lvq").forEach(q => q.oninput = maj);
   on("#lvok", () => {
     const t = today(), L0 = livs(raw), no = Math.max(L0.length, ...L0.map(d => d.num), 0) + 1; let n = 0;
     raw.items.forEach((l, k) => { const r = Math.max(0, l.q - livre(l)); if (!r) return;
       const cb = document.querySelector(`.lvc[data-k="${k}"]`), qi = document.querySelector(`.lvq[data-k="${k}"]`);
       let q = cb && cb.checked ? r : qi ? Math.floor(Number(qi.value) || 0) : 0; q = Math.min(Math.max(q, 0), r);
       if (q > 0) { l.lv = (l.lv || []).concat([{ t, q, n: no }]); n += q; } });
-    if (!n) { alert("Cochez un article ou écrivez une quantité livrée."); return; }
-    save(); render(); invView(id);
+    if (!n) return;
+    const p = save(); render(); invView(id);
+    /* Message clair : « Enregistrement… », puis vert seulement quand la base a bien reçu la livraison. */
+    const dit = (t, c) => { const e = $("#lvst"); if (!e || e.dataset.inv !== id || !$("#dlg").open) return false; e.hidden = false; e.className = c; e.textContent = t; return true; };
+    if (dit("Enregistrement de la livraison n° " + no + "…", "wait")) $("#lvst").scrollIntoView({ block: "center" });
+    p.then(() => { const o = S.invoices.find(x => x.id === id), la = o && o.items.some(l => (l.lv || []).some(x => x.n === no)) && syn.invoices[id] === JSON.stringify(row("invoices", o));
+      if (la) { dit("✓ Livraison n° " + no + " enregistrée" + (aLivrer(o) ? "" : ". Tout est livré."), "ok"); return; }
+      const e = $("#lvst"); if (o && e && e.dataset.inv === id && $("#dlg").open) { invView(id); dit("Livraison non enregistrée. Vérifiez la connexion, puis recommencez.", "late"); } });
   });
   on("#lvx", () => {
     const last = livs(raw).pop(); if (!last) return;
