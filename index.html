@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://mphphohljjpqjwnrpuld.supabase.co wss://mphphohljjpqjwnrpuld.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f4c45">
-<meta name="carnet-clair-version" content="2026-12-29c">
+<meta name="carnet-clair-version" content="2027-01-01">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -143,6 +143,14 @@ const fmt = n => Math.round(n).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g
 const tot = i => i.items.reduce((a, l) => a + l.q * l.p, 0);
 /* Livraison : chaque article garde ses livraisons dans l.lv = [{ t: date, q: quantité }]. */
 const livre = l => (Array.isArray(l.lv) ? l.lv : []).reduce((a, x) => a + (Number(x.q) || 0), 0);
+/* Chaque livraison a son numéro (x.n), même plusieurs le même jour. Les anciennes, sans numéro, restent regroupées par date. */
+function livs(i) {
+  const m = {};
+  i.items.forEach((l, k) => (Array.isArray(l.lv) ? l.lv : []).forEach(x => { const key = x.n ? "n" + x.n : "d" + x.t, d = m[key] || (m[key] = { key, t: x.t, n: +x.n || 0, q: {} }); d.q[k] = (d.q[k] || 0) + (Number(x.q) || 0); }));
+  const L = Object.values(m).sort((a, b) => a.n && b.n ? a.n - b.n : a.n ? 1 : b.n ? -1 : a.t < b.t ? -1 : 1);
+  L.forEach((d, k) => { d.num = d.n || k + 1; });
+  return L;
+}
 const aLivrer = i => i.items.reduce((a, l) => a + Math.max(0, l.q - livre(l)), 0);
 const blOn = () => !!(S.opts && S.opts.bl);
 /* Tri alphabétique : "" (non), "btn" (bouton dans la facture), "auto" (rangé tout seul à l'enregistrement). */
@@ -826,7 +834,7 @@ function invView(id) {
   <div class="acts"><button class="p" id="dl">Télécharger la facture PDF</button><button id="it">💬 Envoyer en texte (WhatsApp)</button><button id="iw">📲 Envoyer la facture PDF sur WhatsApp</button>${S.opts && S.opts.bl && curKind() !== "fournisseur" ? '<button id="bl">🚚 Bon de livraison PDF</button>' : ""}<button id="ed">Modifier</button><button id="pr">Imprimer</button><button id="no">Fermer</button><button class="d" id="del">Supprimer</button></div>`);
   $("#no").onclick = dlgClose; $("#pr").onclick = () => window.print(); $("#ed").onclick = () => invForm(id);
   if (blOn() && curKind() !== "fournisseur") livWire(i, c, id);
-  on("#bl", async () => { const d = await deliveryPdf(i, c); if (d) sharePdf(pdfFile(d, "bon-de-livraison-" + i.no + ".pdf"), `Bonjour ${c.name}, voici le bon de livraison de la facture ${i.no}${S.shop ? " (" + S.shop + ")" : ""}.`, telWa(c.phone)); });
+  on("#bl", async () => { const d = await deliveryPdf(i, c); if (d) sharePdf(pdfFile(d, "bon-de-livraison-" + i.no + (livs(i).length ? "-" + livs(i).pop().num : "") + ".pdf"), `Bonjour ${c.name}, voici le bon de livraison de la facture ${i.no}${S.shop ? " (" + S.shop + ")" : ""}.`, telWa(c.phone)); });
   const tel = telWa(c.phone), fname = "facture-" + i.no + ".pdf";
   $("#it").onclick = () => textSend((curKind() === "fournisseur" ? "Achat " : "Facture ") + i.no + " en texte", invText(i, c), tel, "invt:" + i.id, (c.kind === "fournisseur" ? "achat " : "facture ") + i.no + " en texte", () => invView(id));
   $("#dl").onclick = async () => { const d = await invoicePdf(i, c); if (d) saveFile(pdfFile(d, fname)); };
@@ -909,7 +917,7 @@ function lastImport() { try { return JSON.parse(localStorage.getItem(impKey()) |
 function importData(o) {
   const m = {}, added = { clients: [], invoices: [], payments: [], at: Date.now() };
   const okDate = d => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")) ? String(d) : "";
-  const cleanItems = it => (Array.isArray(it) ? it : []).slice(0, 200).map(l => { const o = { d: String((l && l.d) || "").slice(0, 200), q: Number(l && l.q) || 0, p: Number(l && l.p) || 0 }; if (l && Array.isArray(l.lv)) { const lv = l.lv.slice(0, 50).filter(x => x && okDate(x.t) && Number(x.q) > 0).map(x => ({ t: okDate(x.t), q: Number(x.q) })); if (lv.length) o.lv = lv; } return o; });
+  const cleanItems = it => (Array.isArray(it) ? it : []).slice(0, 200).map(l => { const o = { d: String((l && l.d) || "").slice(0, 200), q: Number(l && l.q) || 0, p: Number(l && l.p) || 0 }; if (l && Array.isArray(l.lv)) { const lv = l.lv.slice(0, 50).filter(x => x && okDate(x.t) && Number(x.q) > 0).map(x => Object.assign({ t: okDate(x.t), q: Number(x.q) }, Number.isInteger(x.n) && x.n > 0 ? { n: x.n } : {})); if (lv.length) o.lv = lv; } return o; });
   const ckey = c => (c.kind === "fournisseur" ? "f" : "c") + "|" + String(c.name || "").trim().toLowerCase() + "|" + String(c.phone || "").replace(/\D/g, "");
   const have = {}; S.clients.forEach(c => { have[ckey(c)] = c.id; });
   (o.clients || []).forEach(c => {
@@ -1548,12 +1556,11 @@ function livBlock(i) {
       <input type="checkbox" class="lvc" data-k="${k}" ${r ? "" : "checked disabled"} style="width:22px;height:22px;min-height:0">
       <span><b>${esc(l.d)}</b><br><span class="mut">${r ? `Livré ${d} sur ${l.q} · reste ${r}` : `Tout livré (${l.q})`}</span></span>
       ${qty ? (r ? `<input type="number" class="lvq" data-k="${k}" min="0" max="${r}" inputmode="numeric" placeholder="Qté" aria-label="Quantité livrée aujourd'hui">` : "<span></span>") : ""}</div>`; }).join("");
-  const hist = {}; i.items.forEach(l => (l.lv || []).forEach(x => { (hist[x.t] = hist[x.t] || []).push(esc(l.d) + " " + x.q); }));
-  const hl = Object.keys(hist).sort().map(t => `${fd(t)} : ${hist[t].join(", ")}`);
+  const hl = livs(i).map(d => `n° ${d.num}, ${fd(d.t)} : ` + Object.keys(d.q).map(k => esc(i.items[k].d) + " " + d.q[k]).join(", "));
   return `<div style="margin-top:14px"><div class="sec" style="margin:0 0 6px"><h3>Livraison</h3><span class="tag ${rest ? "wait" : "ok"}">${rest ? "À livrer : " + rest : "Tout livré"}</span></div>
   ${rest ? `<p class="mut" style="margin:0 0 6px">${qty ? "Cochez ce qui est livré en entier, ou écrivez la quantité livrée aujourd'hui." : "Cochez les articles livrés aujourd'hui."}</p>` : ""}
   <div>${rows}</div>
-  ${hl.length ? `<p class="mut" style="margin:8px 0 0">Livraisons : ${hl.join(" · ")}</p>` : ""}
+  ${hl.length ? `<p class="mut" style="margin:8px 0 0">Livraisons notées :<br>${hl.join("<br>")}</p>` : ""}
   ${rest ? '<div class="acts"><button class="p" id="lvok">✓ Enregistrer la livraison</button></div>' : ""}
   ${hl.length ? '<button class="lnk" id="lvx" style="margin-top:4px"><span>Annuler la dernière livraison</span><b>›</b></button>' : ""}</div>`;
 }
@@ -1561,34 +1568,34 @@ function livWire(i, c, id) {
   const raw = S.invoices.find(x => x.id === i.id); if (!raw) return;
   document.querySelectorAll(".lvc").forEach(b => b.onchange = () => { const q = document.querySelector(`.lvq[data-k="${b.dataset.k}"]`); if (q) { q.value = b.checked ? q.max : ""; q.disabled = b.checked; } });
   on("#lvok", () => {
-    const t = today(); let n = 0;
+    const t = today(), L0 = livs(raw), no = Math.max(L0.length, ...L0.map(d => d.num), 0) + 1; let n = 0;
     raw.items.forEach((l, k) => { const r = Math.max(0, l.q - livre(l)); if (!r) return;
       const cb = document.querySelector(`.lvc[data-k="${k}"]`), qi = document.querySelector(`.lvq[data-k="${k}"]`);
       let q = cb && cb.checked ? r : qi ? Math.floor(Number(qi.value) || 0) : 0; q = Math.min(Math.max(q, 0), r);
-      if (q > 0) { l.lv = (l.lv || []).concat([{ t, q }]); n += q; } });
+      if (q > 0) { l.lv = (l.lv || []).concat([{ t, q, n: no }]); n += q; } });
     if (!n) { alert("Cochez un article ou écrivez une quantité livrée."); return; }
     save(); render(); invView(id);
   });
   on("#lvx", () => {
-    const ds = []; raw.items.forEach(l => (l.lv || []).forEach(x => ds.push(x.t))); if (!ds.length) return;
-    const last = ds.sort().pop();
-    if (!confirm("Annuler la livraison du " + fd(last) + " ?\n\nLes quantités notées ce jour-là seront retirées.")) return;
-    raw.items.forEach(l => { if (Array.isArray(l.lv)) { const k = l.lv.map(x => x.t).lastIndexOf(last); if (k >= 0) l.lv.splice(k, 1); if (!l.lv.length) delete l.lv; } });
+    const last = livs(raw).pop(); if (!last) return;
+    if (!confirm("Annuler la livraison n° " + last.num + " du " + fd(last.t) + " ?\n\nSeules les quantités de cette livraison seront retirées.")) return;
+    raw.items.forEach(l => { if (Array.isArray(l.lv)) { l.lv = l.lv.filter(x => (x.n ? "n" + x.n : "d" + x.t) !== last.key); if (!l.lv.length) delete l.lv; } });
     save(); render(); invView(id);
   });
 }
 async function deliveryPdf(i, c) {
   if (!newDoc()) return null;
-  const k = await pageKit(), M = k.M, R = k.R;
+  const k = await pageKit(), M = k.M, R = k.R, L = livs(i), der = L[L.length - 1], fini = aLivrer(i) === 0;
   k.box(0, 0, k.W, 14, "#0f4c45");
   k.y = 90;
   shopHead(k, "");
-  k.y += 56; k.t("BON DE LIVRAISON", M, k.y, { size: 30, bold: true }); k.t("N° BL-" + i.no, R, k.y, { size: 24, bold: true, align: "right" });
-  k.y += 44; k.t("Facture " + i.no + " du " + fd(i.date), M, k.y, { size: 22, color: "#444" }); { const ds0 = []; i.items.forEach(l => (l.lv || []).forEach(x => ds0.push(x.t))); const l0 = ds0.sort().pop(); k.t(l0 ? "Livré le : " + fd(l0) : "Livré le : ____ / ____ / ________", R, k.y, { size: 22, color: "#444", align: "right" }); }
+  k.y += 56; k.t("BON DE LIVRAISON", M, k.y, { size: 30, bold: true }); k.t("N° BL-" + i.no + (der ? "-" + der.num : ""), R, k.y, { size: 24, bold: true, align: "right" });
+  k.y += 44; k.t("Facture " + i.no + " du " + fd(i.date), M, k.y, { size: 22, color: "#444" }); { k.t(der ? "Livré le : " + fd(der.t) : "Livré le : ____ / ____ / ________", R, k.y, { size: 22, color: "#444", align: "right" }); }
   k.y += 40;
-  { /* Coché tout seul quand des livraisons sont notées : complète (en une fois) ou partielle n° x. */
-    const dd = [...new Set([].concat(...i.items.map(l => (l.lv || []).map(x => x.t))))].sort(), n = dd.length, fini = aLivrer(i) === 0;
-    k.t(!n ? "Livraison :  ☐ complète    ☐ partielle, n° ____" : fini && n === 1 ? "Livraison :  ☑ complète" : "Livraison :  ☑ partielle, n° " + n + (fini ? " (dernière)" : ""), M, k.y, { size: 22, color: "#444" }); }
+  /* Le dernier bon le dit en gras ; les autres portent leur numéro. */
+  if (der && fini) { const tx = L.length > 1 ? "DERNIÈRE LIVRAISON (n° " + der.num + ") : tout est livré" : "LIVRAISON COMPLÈTE : tout est livré";
+    k.box(M - 14, k.y - 31, k.mw(tx, 24, true) + 28, 46, "#e3efe9"); k.t(tx, M, k.y, { size: 24, bold: true, color: "#0f4c45" }); }
+  else k.t(der ? "Livraison partielle n° " + der.num + " : il reste des articles à livrer" : "Livraison :  ☐ complète    ☐ partielle, n° ____", M, k.y, { size: 22, color: "#444" });
   k.y += 56; k.t("Client", M, k.y, { size: 20, color: "#777" }); k.y += 36;
   k.wrap(c.name, k.W - 2 * M, 30, true).forEach(function (ln) { k.t(ln, hasAr(ln) ? R : M, k.y, { size: 30, bold: true, align: hasAr(ln) ? "right" : "left" }); k.y += 40; });
   if (c.phone) { k.t(telAff(c.phone), M, k.y, { size: 22, color: "#444" }); k.y += 34; }
@@ -1596,16 +1603,15 @@ async function deliveryPdf(i, c) {
   /* Sans les prix. Livraison en plusieurs fois : « Livré ce jour » et « Reste à livrer » se remplissent à la main. */
   const xR = R, xL = R - 170, xC = R - 340, artW = xC - M - 150;
   k.t("Article", M, k.y, { size: 22, bold: true }); k.t("Commandé", xC, k.y, { size: 22, bold: true, align: "right" });
-  k.t("Livré ce jour", xL, k.y, { size: 22, bold: true, align: "right" }); k.t("Reste à livrer", xR, k.y, { size: 22, bold: true, align: "right" });
+  k.t("Livré", xL, k.y, { size: 22, bold: true, align: "right" }); k.t("Reste à livrer", xR, k.y, { size: 22, bold: true, align: "right" });
   k.y += 14; k.hr(); k.y += 40;
   let nb = 0;
-  /* Si des livraisons sont notées dans l'application, le bon reprend la dernière : livré ce jour-là et reste. */
-  const ds = []; i.items.forEach(l => (l.lv || []).forEach(x => ds.push(x.t))); const last = ds.sort().pop();
-  i.items.forEach(function (l) {
+  /* Si des livraisons sont notées dans l'application, le bon reprend la dernière : ses quantités seulement, et le reste. */
+  i.items.forEach(function (l, kk) {
     const lines = k.wrap(l.d, artW + 120, 24, false); k.need(lines.length * 32 + 28);
     lines.forEach(function (ln, n) { k.t(ln, M, k.y + n * 32, { size: 24 }); });
     k.t(String(l.q), xC, k.y, { size: 24, bold: true, align: "right" });
-    if (last) { const jour = (l.lv || []).filter(x => x.t === last).reduce((a, x) => a + x.q, 0);
+    if (der) { const jour = der.q[kk] || 0;
       k.t(String(jour), xL, k.y, { size: 24, bold: true, align: "right" }); k.t(String(Math.max(0, l.q - livre(l))), xR, k.y, { size: 24, bold: true, align: "right" }); }
     else { k.t("________", xL, k.y, { size: 22, color: "#999", align: "right" }); k.t("________", xR, k.y, { size: 22, color: "#999", align: "right" }); }
     k.y += lines.length * 32 + 22; nb += Number(l.q) || 0;
